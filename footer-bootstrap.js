@@ -11,9 +11,14 @@
       /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) ||
       !/coffee-tech\.com|netlify\.app/i.test(location.hostname));
   const BASE = isLocalDev ? "" : PROD_BASE;
-  const DEPS = ["gsap.min.js", "scrolltrigger.min.js", "splittext.min.js"];
+  const DEPS = [
+    "gsap.min.js",
+    "scrolltrigger.min.js",
+    "splittext.min.js",
+    "blog-infinite-gallery.js",
+  ];
   const MAIN = "script.js";
-  const ASSET_V = "2026122465";
+  const ASSET_V = "2026122510";
   const cache = new Map();
 
   function withAssetVersion(file) {

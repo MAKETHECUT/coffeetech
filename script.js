@@ -278,6 +278,7 @@
           ? window.qsa(".marquee-wrap")
           : document.querySelectorAll(".marquee-wrap")
         ).forEach((wrap) => window.initMarquee(wrap));
+        window.initAllBlogInfiniteGalleries?.();
       });
     };
   
@@ -289,7 +290,10 @@
         "resize",
         () => {
           if (t) clearTimeout(t);
-          t = setTimeout(() => window.initAllMarquees(), 140);
+          t = setTimeout(() => {
+            window.initAllMarquees();
+            window.initAllBlogInfiniteGalleries?.();
+          }, 140);
         },
         { passive: true },
       );
@@ -5376,6 +5380,7 @@
     }),
       requestAnimationFrame(() => {
         qsa(".marquee-wrap").forEach(initMarquee);
+        window.initAllBlogInfiniteGalleries?.();
       }));
   }
   function saveMarqueeStates(e) {

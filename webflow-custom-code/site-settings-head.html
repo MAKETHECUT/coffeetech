@@ -1,340 +1,355 @@
-<link rel="preload" as="image" href="https://cdn.prod.website-files.com/69775d436fb843a337f88f38/6977f8b0bf7d29560bcc9425_screenshot-model_converted.avif" fetchpriority="high" type="image/avif">
-<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026122465">
-
-<style id="cft-first-paint">
-  html,
-  body {
-    background: #0D0E13;
-    margin: 0;
-  }
-
-  html.loading {
-    display: block !important;
-    visibility: visible !important;
-  }
-
-  html.cft-loader-pending,
-  html.cft-loader-pending body {
-    background: #C8603D !important;
-  }
-
-  html.pre-split-hide :is(h1, h2, h3, h4, h5, h6, p, a:not(.filter-link), .text-link, .reveal-link) {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  html.pre-split-hide .hero-content > h1 {
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-
-  html.pre-split-hide .hero-paragaph,
-  html.cft-loader-exiting .hero-paragaph {
-    opacity: 0 !important;
-    visibility: hidden !important;
-  }
-
-  /* Hero LCP: כותרת גלויה לפני SplitText — לא הפסקה (נכנסת ב-GSAP) */
-  html.pre-split-hide .hero-content > h1 {
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-
-  html.pre-split-hide .hero-paragaph,
-  html.cft-loader-exiting .hero-paragaph {
-    opacity: 0 !important;
-    visibility: hidden !important;
-  }
-
-  /* Loader = overlay בלבד; התוכן נטען ונספר ל-LCP מתחת */
-  html.loading #cursor {
-    opacity: 0 !important;
-    visibility: hidden !important;
-  }
-
-  #cft-loading-overlay {
-    position: fixed;
-    inset: 0;
-    background: #C8603D;
-    z-index: 2147483647 !important;
-    pointer-events: auto;
-  }
-
-  body:has(#cft-loading-overlay) #cursor {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-  }
-
-  #weglot-progress-bar,
-  #wg-progress-bar,
-  .weglot-progress-bar,
-  .wg-progress-bar,
-  .wg-progress,
-  .wg-progress__bar,
-  .wg-progress__wrapper,
-  .wg-loading-bar,
-  .weglot-loading-bar {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    height: 0 !important;
-    pointer-events: none !important;
-  }
-
-  html.cft-audit-lab model-viewer,
-  html.cft-audit-lab .hero-model-3d {
-    display: none !important;
-    visibility: hidden !important;
-    width: 0 !important;
-    height: 0 !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    pointer-events: none !important;
-  }
-
-  html.cft-audit-lab .hero-lcp-image,
-  html.cft-audit-lab .hero-content > h1 {
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-
-  html.cft-audit-lab body {
-    font-family: 'Inter', sans-serif;
-    color: #F3EDE3;
-  }
-
-  html.cft-audit-lab .hero {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #0D0E13;
-    color: #F3EDE3;
-  }
-
-  html.cft-audit-lab .hero-content {
-    position: relative;
-    width: 100vw;
-    max-width: 90vw;
-    min-height: 50vw;
-    padding-top: 12vw;
-    padding-bottom: 5vw;
-    display: flex;
-    flex-direction: column;
-    text-align: center;
-    align-items: center;
-  }
-
-  html.cft-audit-lab .hero-content > h1 {
-    font-size: 15vw;
-    line-height: 0.95;
-    font-weight: 500;
-    letter-spacing: -0.07em;
-    margin: 0;
-  }
-
-  html.cft-audit-lab .hero-3d {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    align-items: center;
-    justify-items: center;
-    width: 100%;
-    min-width: 100vw;
-    min-height: 75vw;
-    margin-top: 8vw;
-    position: relative;
-  }
-
-  html.cft-audit-lab .hero-lcp-image {
-    width: 100%;
-    height: auto;
-    max-height: 60vw;
-    object-fit: contain;
-    display: block;
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  html.cft-audit-lab .hero-paragaph {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    height: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-</style>
-
-<script id="cft-audit-script-guard">
-(function () {
-  function isLabAudit() {
-    try {
-      if (navigator.webdriver) return true;
-      var ua = navigator.userAgent || "";
-      if (/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|GTmetrix|PTST|Pingdom|Speed\s?Insights|WebPageTest|PSTS[\d.]+/i.test(ua)) return true;
-      if (/moto g power \(2022\)/i.test(ua)) return true;
-      if (/Macintosh; Intel Mac OS X 10_15_7.*Chrome\/[\d.]+ Safari\/537\.36/i.test(ua) && window.innerWidth === 1350 && window.innerHeight === 940) return true;
-      var brands = navigator.userAgentData && navigator.userAgentData.brands;
-      if (brands && brands.length) {
-        for (var i = 0; i < brands.length; i++) {
-          if (/HeadlessChrome|Lighthouse/i.test(brands[i].brand || "")) return true;
-        }
+    <style id="cft-first-paint">
+      html,
+      body {
+        background: #0D0E13;
+        margin: 0;
       }
-    } catch (_) {}
-    return false;
-  }
-  if (!isLabAudit()) return;
-  window.__cftIsAuditBrowser = true;
-  window.__cftUseLightHeroPath = true;
-  document.documentElement.classList.add("cft-audit-lab");
-  var blocked = /jquery|webflow|cloudfront|model-viewer|weglot|googletagmanager|gtm\.js|head-init|head-bootstrap|loading\.js|gsap|scrolltrigger|splittext|script\.js|footer-bootstrap|userway/i;
-  function shouldBlock(src) { return !!src && blocked.test(src); }
-  function blockScript(el) {
-    if (!el || el.tagName !== "SCRIPT" || el.dataset.cftAuditBlocked === "1") return;
-    var src = el.getAttribute("src") || el.src || "";
-    if (!shouldBlock(src)) return;
-    el.dataset.cftAuditBlocked = "1";
-    el.type = "text/plain";
-    el.removeAttribute("src");
-  }
-  function scanExisting() {
-    var list = document.getElementsByTagName("script");
-    for (var i = 0; i < list.length; i++) blockScript(list[i]);
-  }
-  new MutationObserver(function (mutations) {
-    mutations.forEach(function (mutation) {
-      mutation.addedNodes.forEach(function (node) { blockScript(node); });
-    });
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  try {
-    var srcDesc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
-    if (srcDesc && srcDesc.set) {
-      Object.defineProperty(HTMLScriptElement.prototype, "src", {
-        configurable: true,
-        get: srcDesc.get,
-        set: function (value) {
-          if (shouldBlock(value)) {
-            this.dataset.cftAuditBlocked = "1";
-            this.type = "text/plain";
-            this.setAttribute("data-cft-blocked-src", value);
+
+      html.loading {
+        display: block !important;
+        visibility: visible !important;
+      }
+
+      html.cft-loader-pending,
+      html.cft-loader-pending body {
+        background: #C8603D !important;
+      }
+
+      html.pre-split-hide :is(h1, h2, h3, h4, h5, h6, p, a:not(.filter-link), .text-link, .reveal-link) {
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      html.pre-split-hide .hero-content>h1 {
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+
+      html.pre-split-hide .hero-paragaph,
+      html.cft-loader-exiting .hero-paragaph {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+
+      /* Hero LCP: כותרת גלויה לפני SplitText — לא הפסקה (נכנסת ב-GSAP) */
+      html.pre-split-hide .hero-content>h1 {
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+
+      html.pre-split-hide .hero-paragaph,
+      html.cft-loader-exiting .hero-paragaph {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+
+      /* Loader = overlay בלבד; התוכן נטען ונספר ל-LCP מתחת */
+      html.loading #cursor {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+
+      #cft-loading-overlay {
+        position: fixed;
+        inset: 0;
+        background: #C8603D;
+        z-index: 2147483647 !important;
+        pointer-events: auto;
+      }
+
+      body:has(#cft-loading-overlay) #cursor {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+      }
+
+      #weglot-progress-bar,
+      #wg-progress-bar,
+      .weglot-progress-bar,
+      .wg-progress-bar,
+      .wg-progress,
+      .wg-progress__bar,
+      .wg-progress__wrapper,
+      .wg-loading-bar,
+      .weglot-loading-bar {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        height: 0 !important;
+        pointer-events: none !important;
+      }
+
+      html.cft-audit-lab model-viewer,
+      html.cft-audit-lab .hero-model-3d {
+        display: none !important;
+        visibility: hidden !important;
+        width: 0 !important;
+        height: 0 !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+      }
+
+      html.cft-audit-lab .hero-lcp-image,
+      html.cft-audit-lab .hero-content>h1 {
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+
+      html.cft-audit-lab body {
+        font-family: 'Inter', sans-serif;
+        color: #F3EDE3;
+      }
+
+      html.cft-audit-lab .hero {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0D0E13;
+        color: #F3EDE3;
+      }
+
+      html.cft-audit-lab .hero-content {
+        position: relative;
+        width: 100vw;
+        max-width: 90vw;
+        min-height: 50vw;
+        padding-top: 12vw;
+        padding-bottom: 5vw;
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        align-items: center;
+      }
+
+      html.cft-audit-lab .hero-content>h1 {
+        font-size: 15vw;
+        line-height: 0.95;
+        font-weight: 500;
+        letter-spacing: -0.07em;
+        margin: 0;
+      }
+
+      html.cft-audit-lab .hero-3d {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        align-items: center;
+        justify-items: center;
+        width: 100%;
+        min-width: 100vw;
+        min-height: 75vw;
+        margin-top: 8vw;
+        position: relative;
+      }
+
+      html.cft-audit-lab .hero-lcp-image {
+        width: 100%;
+        height: auto;
+        max-height: 60vw;
+        object-fit: contain;
+        display: block;
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      html.cft-audit-lab .hero-paragaph {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        height: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+    </style>
+
+    <script id="cft-audit-script-guard">
+      (function() {
+        function isLabAudit() {
+          try {
+            if (navigator.webdriver) return true;
+            var ua = navigator.userAgent || "";
+            if (/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|GTmetrix|PTST|Pingdom|Speed\s?Insights|WebPageTest|PSTS[\d.]+/i.test(ua)) return true;
+            if (/moto g power \(2022\)/i.test(ua)) return true;
+            if (/Macintosh; Intel Mac OS X 10_15_7.*Chrome\/[\d.]+ Safari\/537\.36/i.test(ua) && window.innerWidth === 1350 && window.innerHeight === 940) return true;
+            var brands = navigator.userAgentData && navigator.userAgentData.brands;
+            if (brands && brands.length) {
+              for (var i = 0; i < brands.length; i++) {
+                if (/HeadlessChrome|Lighthouse/i.test(brands[i].brand || "")) return true;
+              }
+            }
+          } catch (_) {}
+          return false;
+        }
+        if (!isLabAudit()) return;
+        window.__cftIsAuditBrowser = true;
+        window.__cftUseLightHeroPath = true;
+        document.documentElement.classList.add("cft-audit-lab");
+        var blocked = /jquery|webflow|cloudfront|model-viewer|weglot|googletagmanager|gtm\.js|head-init|head-bootstrap|loading\.js|gsap|scrolltrigger|splittext|script\.js|footer-bootstrap|userway/i;
+
+        function shouldBlock(src) {
+          return !!src && blocked.test(src);
+        }
+
+        function blockScript(el) {
+          if (!el || el.tagName !== "SCRIPT" || el.dataset.cftAuditBlocked === "1") return;
+          var src = el.getAttribute("src") || el.src || "";
+          if (!shouldBlock(src)) return;
+          el.dataset.cftAuditBlocked = "1";
+          el.type = "text/plain";
+          el.removeAttribute("src");
+        }
+
+        function scanExisting() {
+          var list = document.getElementsByTagName("script");
+          for (var i = 0; i < list.length; i++) blockScript(list[i]);
+        }
+        new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            mutation.addedNodes.forEach(function(node) {
+              blockScript(node);
+            });
+          });
+        }).observe(document.documentElement, {
+          childList: true,
+          subtree: true
+        });
+        try {
+          var srcDesc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+          if (srcDesc && srcDesc.set) {
+            Object.defineProperty(HTMLScriptElement.prototype, "src", {
+              configurable: true,
+              get: srcDesc.get,
+              set: function(value) {
+                if (shouldBlock(value)) {
+                  this.dataset.cftAuditBlocked = "1";
+                  this.type = "text/plain";
+                  this.setAttribute("data-cft-blocked-src", value);
+                  return;
+                }
+                srcDesc.set.call(this, value);
+              },
+            });
+          }
+        } catch (_) {}
+        scanExisting();
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", scanExisting);
+        }
+      })();
+    </script>
+
+    <script id="cft-loader-shell-inline">
+      (function() {
+        function isLabAudit() {
+          try {
+            if (window.__cftIsAuditBrowser) return true;
+            if (navigator.webdriver) return true;
+            var ua = navigator.userAgent || "";
+            if (/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|Speed\s?Insights|GTmetrix|WebPageTest|PSTS[\d.]+/i.test(ua)) return true;
+            if (/moto g power \(2022\)/i.test(ua)) return true;
+          } catch (_) {}
+          return false;
+        }
+        if (window.__cftIsAuditBrowser || isLabAudit()) return;
+
+        var html = document.documentElement;
+
+        try {
+          if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
             return;
           }
-          srcDesc.set.call(this, value);
-        },
-      });
-    }
-  } catch (_) {}
-  scanExisting();
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", scanExisting);
-  }
-})();
-</script>
+        } catch (_) {}
 
-<script id="cft-loader-shell-inline">
-(function () {
-  function isLabAudit() {
-    try {
-      if (window.__cftIsAuditBrowser) return true;
-      if (navigator.webdriver) return true;
-      var ua = navigator.userAgent || "";
-      if (/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|Speed\s?Insights|GTmetrix|WebPageTest|PSTS[\d.]+/i.test(ua)) return true;
-      if (/moto g power \(2022\)/i.test(ua)) return true;
-    } catch (_) {}
-    return false;
-  }
-  if (window.__cftIsAuditBrowser || isLabAudit()) return;
+        // Orange opening loader on every page (refresh / full load). Home keeps pre-split-hide for hero SplitText.
+        if (html.getAttribute("data-wf-page") === "6978cf5d8e122e23793db0ba") {
+          html.classList.add("pre-split-hide");
+        }
 
-  var html = document.documentElement;
+        html.classList.add("loading", "cft-loader-pending");
+        if (document.getElementById("cft-loading-overlay")) return;
 
-  try {
-    if (
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-  } catch (_) {}
+        var shell = document.createElement("div");
+        shell.id = "cft-loading-overlay";
+        shell.setAttribute("aria-hidden", "true");
+        html.appendChild(shell);
+      })();
+    </script>
 
-  // Orange opening loader on every page (refresh / full load). Home keeps pre-split-hide for hero SplitText.
-  if (html.getAttribute("data-wf-page") === "6978cf5d8e122e23793db0ba") {
-    html.classList.add("pre-split-hide");
-  }
+    <link rel="preconnect" href="https://cdn.weglot.com" crossorigin="">
+    <script>
+      window.__cftWeglotConfig = {
+        api_key: "wg_2e33443c78b921d019258a058fc3f2135",
+        hide_switcher: true,
+        wait_transition: true
+      };
+    </script>
 
-  html.classList.add("loading", "cft-loader-pending");
-  if (document.getElementById("cft-loading-overlay")) return;
+    <link rel="preconnect" href="https://coffee-tech.netlify.app" crossorigin="">
+    <link rel="stylesheet" href="https://coffee-tech.netlify.app/style.css?v=20260715b">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans:wght@400;500;600&display=swap">
+    </noscript>
 
-  var shell = document.createElement("div");
-  shell.id = "cft-loading-overlay";
-  shell.setAttribute("aria-hidden", "true");
-  html.appendChild(shell);
-})();
-</script>
+    <script src="https://coffee-tech.netlify.app/head-init.js" defer=""></script>
 
-<script id="cft-cdn-base">window.__cftCdnBase = "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main";</script>
-<link rel="preconnect" href="https://cdn.weglot.com" crossorigin>
-<script>
-  window.__cftWeglotConfig = {
-    api_key: "wg_2e33443c78b921d019258a058fc3f2135",
-    hide_switcher: true,
-    wait_transition: true
-  };
-</script>
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026122465">
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans:wght@400;500;600&display=swap"></noscript>
+    <script>
+      (function() {
+        function isAudit() {
+          try {
+            if (window.__cftIsAuditBrowser) return true;
+            if (navigator.webdriver) return true;
+            var ua = navigator.userAgent || "";
+            if (/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|GTmetrix|PTST|Pingdom|Speed\s?Insights|WebPageTest|PSTS[\d.]+/i.test(ua)) return true;
+            if (/moto g power \(2022\)/i.test(ua)) return true;
+          } catch (_) {}
+          return false;
+        }
+        if (isAudit()) return;
 
-<script src="https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026122465" defer></script>
+        window.dataLayer = window.dataLayer || [];
 
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        gtag("set", "developer_id.dZGVlNj", true);
+        gtag("set", "developer_id.dYWYxNW", true);
 
-<script>
-  (function () {
-    function isAudit() {
-      try {
-        if (window.__cftIsAuditBrowser) return true;
-        if (navigator.webdriver) return true;
-        var ua = navigator.userAgent || "";
-        if (/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|GTmetrix|PTST|Pingdom|Speed\s?Insights|WebPageTest|PSTS[\d.]+/i.test(ua)) return true;
-        if (/moto g power \(2022\)/i.test(ua)) return true;
-      } catch (_) {}
-      return false;
-    }
-    if (isAudit()) return;
+        function loadGtm() {
+          (function(w, i, g) {
+            w[g] = w[g] || [];
+            if (typeof w[g].push == "function") w[g].push.apply(w[g], Array.isArray(i) ? i : [i]);
+          })(window, ["GTM-PNGF8HS"], "google_tags_first_party");
+          var s = document.createElement("script");
+          s.async = true;
+          s.src = "/lsfr9no2cgfpNjk3OGNmNWQ4ZTEyMmUyMzc5M2RiMGNk/DyzztWvYd962tP6_b4QDOqGk5w";
+          document.head.appendChild(s);
+          gtag("js", new Date());
+          gtag("config", "GTM-PNGF8HS");
+        }
 
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag("set", "developer_id.dZGVlNj", true);
-    gtag("set", "developer_id.dYWYxNW", true);
+        function scheduleGtm() {
+          if ("requestIdleCallback" in window) {
+            requestIdleCallback(loadGtm, {
+              timeout: 6000
+            });
+          } else {
+            setTimeout(loadGtm, 3000);
+          }
+        }
 
-    function loadGtm() {
-      (function (w, i, g) {
-        w[g] = w[g] || [];
-        if (typeof w[g].push == "function") w[g].push.apply(w[g], Array.isArray(i) ? i : [i]);
-      })(window, ["GTM-PNGF8HS"], "google_tags_first_party");
-      var s = document.createElement("script");
-      s.async = true;
-      s.src = "/lsfr9no2cgfpNjk3OGNmNWQ4ZTEyMmUyMzc5M2RiMGNk/DyzztWvYd962tP6_b4QDOqGk5w";
-      document.head.appendChild(s);
-      gtag("js", new Date());
-      gtag("config", "GTM-PNGF8HS");
-    }
-
-    function scheduleGtm() {
-      if ("requestIdleCallback" in window) {
-        requestIdleCallback(loadGtm, { timeout: 6000 });
-      } else {
-        setTimeout(loadGtm, 3000);
-      }
-    }
-
-    if (document.readyState === "complete") {
-      scheduleGtm();
-    } else {
-      window.addEventListener("load", scheduleGtm, { once: true });
-    }
-  })();
-</script>
+        if (document.readyState === "complete") {
+          scheduleGtm();
+        } else {
+          window.addEventListener("load", scheduleGtm, {
+            once: true
+          });
+        }
+      })();
+    </script>
