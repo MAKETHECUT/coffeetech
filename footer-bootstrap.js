@@ -2,7 +2,7 @@
   const PROD_BASE = (
     window.__cftCdnBase
       ? String(window.__cftCdnBase).replace(/\/?$/, "/")
-      : "https://coffee-tech.netlify.app/"
+      : "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/"
   );
   const forceCdn = window.__cftUseCdnAssets === true;
   const isLocalDev =
