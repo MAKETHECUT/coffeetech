@@ -1,6 +1,6 @@
 # Coffee-Tech — custom JS & CSS (Netlify CDN)
 
-Static files for [coffee-tech.netlify.app](https://coffee-tech.netlify.app/), linked from the Webflow site (`www.coffee-tech.com`) via Site Settings and global symbol embeds.
+Static assets for Coffee-Tech custom code. Source of truth: this GitHub repo. See `cdn-manifest.json` for jsDelivr URLs (`cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/...`) used to preview before updating production CDN links in Webflow.
 
 ## Layout
 

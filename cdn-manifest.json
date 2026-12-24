@@ -1,10 +1,12 @@
 {
-  "base": "https://coffee-tech.netlify.app",
+  "repo": "https://github.com/MAKETHECUT/coffeetech",
+  "branch": "main",
+  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main",
   "styleVersion": "2026122465",
   "assetVersion": "2026122465",
   "files": {
-    "style.css": "https://coffee-tech.netlify.app/style.css?v=2026122465",
-    "head-init.js": "https://coffee-tech.netlify.app/head-init.js?v=2026122465",
-    "footer-bootstrap.js": "https://coffee-tech.netlify.app/footer-bootstrap.js?v=2026122465"
+    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026122465",
+    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026122465",
+    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026122465"
   }
 }
