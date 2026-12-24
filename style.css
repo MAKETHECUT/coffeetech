@@ -439,8 +439,8 @@ section.blog-post-page {
 /* Blog post — in-article infinite drag gallery (Aristo-style, full-bleed) */
 .blog-post-page .blog-content .w-richtext > .blog-infinite-gallery,
 .blog-post-page .blog-content .w-richtext > .w-embed:has(.blog-infinite-gallery) {
-  width: 100vw;
-  max-width: 100vw;
+  width: 100vw !important;
+  max-width: 100vw !important;
   margin-left: calc(50% - 50vw) !important;
   margin-right: calc(50% - 50vw) !important;
   margin-top: calc(
@@ -450,12 +450,15 @@ section.blog-post-page {
     -1 * var(--blog-richtext-flex-gap) + var(--blog-infinite-gallery-margin-block, 6vw)
   ) !important;
 }
-.blog-post-page .blog-content .w-richtext .blog-infinite-gallery,
-.blog-content .w-richtext .blog-infinite-gallery {
+.blog-post-page .blog-content .w-richtext .w-embed .blog-infinite-gallery,
+.blog-content .w-richtext .w-embed .blog-infinite-gallery {
   width: 100%;
   max-width: 100%;
+}
+.blog-post-page .blog-content .w-richtext .blog-infinite-gallery,
+.blog-content .w-richtext .blog-infinite-gallery {
   margin: 0;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;

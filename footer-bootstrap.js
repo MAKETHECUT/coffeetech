@@ -18,7 +18,7 @@
     "blog-infinite-gallery.js",
   ];
   const MAIN = "script.js";
-  const ASSET_V = "2026122511";
+  const ASSET_V = "2026122512";
   const cache = new Map();
 
   function withAssetVersion(file) {
@@ -63,7 +63,7 @@
   }
 
   function loadAppScripts() {
-    return Promise.all(DEPS.map(loadScript))
+    return Promise.allSettled(DEPS.map(loadScript))
       .then(() => loadScript(MAIN))
       .catch((err) => {
         console.warn("[cft] App scripts failed to load:", err);
