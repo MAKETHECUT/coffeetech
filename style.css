@@ -428,7 +428,16 @@
   }
 }
 
+/* Blog post — allow full-bleed gallery past column / page shell */
+.page-wrapper:has(.blog-post-page),
+section.blog-post-page {
+  overflow-x: visible !important;
+  overflow-y: visible;
+  clip-path: none;
+}
+
 /* Blog post — in-article infinite drag gallery (Aristo-style, full-bleed) */
+.blog-post-page .blog-content .w-richtext > .blog-infinite-gallery,
 .blog-post-page .blog-content .w-richtext > .w-embed:has(.blog-infinite-gallery) {
   width: 100vw;
   max-width: 100vw;
