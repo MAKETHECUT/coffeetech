@@ -469,7 +469,7 @@ section.blog-post-page {
 }
 .blog-post-page .blog-content .w-richtext .blog-infinite-gallery__viewport,
 .blog-content .w-richtext .blog-infinite-gallery__viewport {
-  overflow: hidden;
+  overflow: unset;
   width: 100%;
 }
 .blog-post-page .blog-content .w-richtext .blog-infinite-gallery__track,
