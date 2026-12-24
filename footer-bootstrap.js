@@ -1,13 +1,19 @@
 (() => {
-  const PROD_BASE = "https://coffee-tech.netlify.app/";
+  const PROD_BASE = (
+    window.__cftCdnBase
+      ? String(window.__cftCdnBase).replace(/\/?$/, "/")
+      : "https://coffee-tech.netlify.app/"
+  );
+  const forceCdn = window.__cftUseCdnAssets === true;
   const isLocalDev =
-    location.protocol === "file:" ||
-    /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) ||
-    !/coffee-tech\.com|netlify\.app/i.test(location.hostname);
+    !forceCdn &&
+    (location.protocol === "file:" ||
+      /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) ||
+      !/coffee-tech\.com|netlify\.app/i.test(location.hostname));
   const BASE = isLocalDev ? "" : PROD_BASE;
   const DEPS = ["gsap.min.js", "scrolltrigger.min.js", "splittext.min.js"];
   const MAIN = "script.js";
-  const ASSET_V = "2026122244";
+  const ASSET_V = "2026122465";
   const cache = new Map();
 
   function withAssetVersion(file) {

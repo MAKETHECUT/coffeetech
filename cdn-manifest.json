@@ -1,0 +1,10 @@
+{
+  "base": "https://coffee-tech.netlify.app",
+  "styleVersion": "2026122465",
+  "assetVersion": "2026122465",
+  "files": {
+    "style.css": "https://coffee-tech.netlify.app/style.css?v=2026122465",
+    "head-init.js": "https://coffee-tech.netlify.app/head-init.js?v=2026122465",
+    "footer-bootstrap.js": "https://coffee-tech.netlify.app/footer-bootstrap.js?v=2026122465"
+  }
+}
