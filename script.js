@@ -10157,6 +10157,8 @@
             const t = this.scrollListeners[e];
             "function" == typeof t && t();
           }
+          "function" == typeof window.__blogInfiniteGalleryAfterPageScroll &&
+            window.__blogInfiniteGalleryAfterPageScroll();
         }
         stop() {
           (this.stopAutoScroll(), (this.scrollEnabled = !1));

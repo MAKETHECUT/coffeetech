@@ -627,6 +627,33 @@ html.blog-gallery-lightbox-open .blog-gallery-lightbox * {
 }
 
 @media (max-width: 650px) {
+  html:has(.blog-post-page),
+  html:has(.blog-post-page) body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  .page-wrapper:has(.blog-post-page),
+  section.blog-post-page {
+    overflow-x: clip !important;
+    max-width: 100%;
+  }
+  .blog-post-page .blog-content,
+  .blog-post-page .blog-content .w-richtext {
+    overflow-x: visible;
+    max-width: 100%;
+  }
+  .blog-post-page .blog-content .w-richtext .blog-infinite-gallery__viewport,
+  .blog-content .w-richtext .blog-infinite-gallery__viewport {
+    overflow: unset;
+  }
+  .blog-post-page .blog-content .w-richtext .blog-infinite-gallery,
+  .blog-content .w-richtext .blog-infinite-gallery {
+    touch-action: pan-y;
+  }
+  .blog-post-page .blog-content .w-richtext .blog-infinite-gallery.is-grabbing,
+  .blog-content .w-richtext .blog-infinite-gallery.is-grabbing {
+    touch-action: none;
+  }
   .blog-post-page .blog-content .w-richtext .blog-infinite-gallery__track,
   .blog-content .w-richtext .blog-infinite-gallery__track {
     gap: var(--grid-gap-mobile, 7vw);

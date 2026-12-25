@@ -67,6 +67,8 @@
   const LIGHTBOX_STACK_DIM_MAX = 0.52;
   const LIGHTBOX_WHEEL_THRESHOLD = 40;
   const LIGHTBOX_WHEEL_COOLDOWN_MS = 320;
+  const LIGHTBOX_SWIPE_THRESHOLD_PX = 48;
+  const LIGHTBOX_TOUCH_COOLDOWN_MS = 90;
   const ZOOM_BTN_MARKUP =
     '<span class="blog-infinite-gallery__zoom-icon" aria-hidden="true">' +
     '<svg viewBox="0 0 24 24" focusable="false">' +
@@ -268,10 +270,49 @@
     lb.sourceRadius = slide ? getComputedStyle(slide).borderRadius : "0";
   }
 
+  function settleLightboxNavInstant(lb) {
+    if (!lb?.isNavigating) return;
+    lb.tween?.kill?.();
+    killLightboxLayerTweens(lb);
+    const idx = lb.navTargetIndex != null ? lb.navTargetIndex : lb.imageIndex;
+    const sourceImg = lb.images[idx];
+    if (!sourceImg) {
+      lb.isNavigating = false;
+      lb.navTargetIndex = null;
+      return;
+    }
+    const target = computeFullscreenImageSize(sourceImg);
+    const src = sourceImg.currentSrc || sourceImg.src;
+    lb.zoomImgBase.src = src;
+    lb.zoomImgBase.alt = sourceImg.alt || "";
+    applyLightboxFrame(lb.baseReveal, lb.zoomImgBase, target, 0);
+    if (typeof gsap !== "undefined") {
+      gsap.set(lb.zoomImgBase, {
+        clearProps: "scale,x,xPercent,transform,transformOrigin",
+      });
+      gsap.set(lb.stackReveal, {
+        visibility: "hidden",
+        clearProps: "clipPath",
+      });
+      gsap.set(lb.zoomImgStack, {
+        clearProps: "scale,transform,transformOrigin",
+      });
+      gsap.set(lb.stackDim, { opacity: 0 });
+    }
+    lb.imageIndex = idx;
+    lb.imageSrc = src;
+    lb.displayBox = { ...target };
+    updateLightboxThumbTarget(lb, sourceImg);
+    lb.isNavigating = false;
+    lb.navTargetIndex = null;
+  }
+
   function navigateBlogGalleryLightbox(step) {
     const lb = activeLightbox;
-    if (!lb?.isOpen || lb.isClosing || lb.isNavigating) return false;
+    if (!lb?.isOpen || lb.isClosing) return false;
     if (!lb.images?.length || lb.images.length < 2) return false;
+
+    if (lb.isNavigating) settleLightboxNavInstant(lb);
 
     const nextIndex = wrapLightboxIndex(lb.imageIndex, step, lb.images.length);
     const sourceImg = lb.images[nextIndex];
@@ -288,6 +329,7 @@
     const baseBox =
       lb.displayBox || readElementBox(lb.baseReveal || lb.zoomImgBase);
 
+    lb.navTargetIndex = nextIndex;
     lb.isNavigating = true;
     lb.tween?.kill?.();
     killLightboxLayerTweens(lb);
@@ -303,6 +345,7 @@
       gsap?.set?.(lb.stackDim, { opacity: 0 });
       gsap?.set?.(lb.stackReveal, { visibility: "hidden" });
       lb.isNavigating = false;
+      lb.navTargetIndex = null;
       return true;
     }
 
@@ -346,6 +389,7 @@
         lb.displayBox = target;
         updateLightboxThumbTarget(lb, sourceImg);
         lb.isNavigating = false;
+        lb.navTargetIndex = null;
       },
     });
 
@@ -400,6 +444,41 @@
     return true;
   }
 
+  function onLightboxTouchStart(e) {
+    const lb = activeLightbox;
+    if (!lb?.isOpen || lb.isClosing) return;
+    const t = e.touches?.[0];
+    if (!t) return;
+    lb.touchStartX = t.clientX;
+    lb.touchStartY = t.clientY;
+  }
+
+  function onLightboxTouchEnd(e) {
+    const lb = activeLightbox;
+    if (!lb?.isOpen || lb.isClosing) return;
+    if (lb.touchStartX == null || lb.touchStartY == null) return;
+    const t = e.changedTouches?.[0];
+    if (!t) return;
+
+    const dx = t.clientX - lb.touchStartX;
+    const dy = t.clientY - lb.touchStartY;
+    lb.touchStartX = null;
+    lb.touchStartY = null;
+
+    if (Math.abs(dx) < LIGHTBOX_SWIPE_THRESHOLD_PX) return;
+    if (Math.abs(dx) <= Math.abs(dy)) return;
+
+    const now = performance.now();
+    if (!canTriggerLightboxNavNow(lb, now)) return;
+
+    const step = dx < 0 ? 1 : -1;
+    const interrupting = lb.isNavigating;
+    if (navigateBlogGalleryLightbox(step)) {
+      lightboxWheelCooldownUntil =
+        now + (interrupting ? 0 : LIGHTBOX_TOUCH_COOLDOWN_MS);
+    }
+  }
+
   function onLightboxWheel(e) {
     const lb = activeLightbox;
     if (!lb?.isOpen || lb.isClosing) return;
@@ -408,7 +487,7 @@
     e.stopPropagation();
 
     const now = performance.now();
-    if (now < lightboxWheelCooldownUntil) return;
+    if (!canTriggerLightboxNavNow(lb, now)) return;
 
     lightboxWheelAccum += e.deltaY;
     if (Math.abs(lightboxWheelAccum) < LIGHTBOX_WHEEL_THRESHOLD) return;
@@ -416,9 +495,16 @@
     const step = lightboxWheelAccum > 0 ? 1 : -1;
     lightboxWheelAccum = 0;
 
+    const interrupting = lb.isNavigating;
     if (navigateBlogGalleryLightbox(step)) {
-      lightboxWheelCooldownUntil = now + LIGHTBOX_WHEEL_COOLDOWN_MS;
+      lightboxWheelCooldownUntil =
+        now + (interrupting ? 0 : LIGHTBOX_WHEEL_COOLDOWN_MS);
     }
+  }
+
+  function canTriggerLightboxNavNow(lb, now) {
+    if (lb?.isNavigating) return true;
+    return now >= lightboxWheelCooldownUntil;
   }
 
   function isLightboxScrollLocked() {
@@ -481,19 +567,25 @@
   }
 
   function onLightboxKeydown(e) {
+    const lb = activeLightbox;
+    const now = performance.now();
     if (e.key === "Escape") closeBlogGalleryLightbox();
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
+      if (!canTriggerLightboxNavNow(lb, now)) return;
+      const interrupting = lb?.isNavigating;
       if (navigateBlogGalleryLightbox(1)) {
         lightboxWheelCooldownUntil =
-          performance.now() + LIGHTBOX_WHEEL_COOLDOWN_MS;
+          now + (interrupting ? 0 : LIGHTBOX_WHEEL_COOLDOWN_MS);
       }
     }
     if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
+      if (!canTriggerLightboxNavNow(lb, now)) return;
+      const interrupting = lb?.isNavigating;
       if (navigateBlogGalleryLightbox(-1)) {
         lightboxWheelCooldownUntil =
-          performance.now() + LIGHTBOX_WHEEL_COOLDOWN_MS;
+          now + (interrupting ? 0 : LIGHTBOX_WHEEL_COOLDOWN_MS);
       }
     }
   }
@@ -506,6 +598,12 @@
     window.removeEventListener("keydown", onLightboxKeydown);
     if (lb.onWheel) {
       window.removeEventListener("wheel", lb.onWheel, { capture: true });
+    }
+    if (lb.onTouchStart) {
+      lb.overlay?.removeEventListener("touchstart", lb.onTouchStart);
+    }
+    if (lb.onTouchEnd) {
+      lb.overlay?.removeEventListener("touchend", lb.onTouchEnd);
     }
     lb.overlay?.removeEventListener("mouseenter", applyLightboxCursor);
     lb.overlay?.removeEventListener("mousemove", applyLightboxCursor);
@@ -665,9 +763,14 @@
       tween,
       scrollLock,
       onWheel: onLightboxWheel,
+      onTouchStart: onLightboxTouchStart,
+      onTouchEnd: onLightboxTouchEnd,
+      touchStartX: null,
+      touchStartY: null,
       isOpen: true,
       isClosing: false,
       isNavigating: false,
+      navTargetIndex: null,
     };
 
     if (tween) {
@@ -686,6 +789,10 @@
       passive: false,
       capture: true,
     });
+    overlay.addEventListener("touchstart", onLightboxTouchStart, {
+      passive: true,
+    });
+    overlay.addEventListener("touchend", onLightboxTouchEnd, { passive: true });
     overlay.addEventListener("mouseenter", applyLightboxCursor);
     overlay.addEventListener("mousemove", applyLightboxCursor);
     applyLightboxCursor();
@@ -693,8 +800,11 @@
 
   function getPageScrollY() {
     const smooth = window.customSmoothScroll;
-    if (smooth && typeof smooth.currentScroll === "number") return smooth.currentScroll;
-    return window.scrollY || 0;
+    if (smooth) {
+      if (typeof smooth.currentScroll === "number") return smooth.currentScroll;
+      if (typeof smooth.scroll === "number") return smooth.scroll;
+    }
+    return window.scrollY || document.documentElement.scrollTop || 0;
   }
 
   function prefersReducedMotion() {
@@ -718,8 +828,12 @@
       this.isDragging = false;
       this.dragStartX = 0;
       this.lastPageScrollY = getPageScrollY();
+      this.pageScrollBaseY = null;
+      this.pageScrollBaseX = null;
+      this._pageScrollSyncBound = false;
       this.pendingTouch = false;
       this.touchAxisLock = null;
+      this.touchHadHorizontalLock = false;
       this.lastFrameTime = 0;
       this.touchDragListening = false;
       this.snapScrollPositions = [];
@@ -751,6 +865,8 @@
       this.applySideMargins();
       this.cloneItems();
       this.calculateDimensions(true);
+      this.reanchorPageScroll();
+      this.commitTrackTransform();
       this.bindEvents();
       this.bindZoomEvents();
       this.animate();
@@ -766,9 +882,81 @@
       if (this.boundMove) window.removeEventListener("mousemove", this.boundMove);
       if (this.boundEnd) window.removeEventListener("mouseup", this.boundEnd);
       this.disableTouchDrag();
+      this.unbindSmoothScrollSync();
       this.unbindZoomEvents();
       this.stripClones();
       this.root.__blogInfiniteGalleryInstance = null;
+    }
+
+    resetPageScrollAnchor() {
+      this.pageScrollBaseY = null;
+      this.pageScrollBaseX = null;
+    }
+
+    reanchorPageScroll() {
+      this.pageScrollBaseY = getPageScrollY();
+      this.pageScrollBaseX = this.scrollX;
+    }
+
+    ensurePageScrollAnchor() {
+      if (this.pageScrollBaseY !== null && this.pageScrollBaseX !== null) return;
+      this.reanchorPageScroll();
+    }
+
+    commitTrackTransform() {
+      if (!this.container) return;
+      this.container.style.transform = `translate3d(${-this.smoothScrollX}px, 0, 0)`;
+    }
+
+    usesMobilePageScrollSync() {
+      return window.innerWidth <= MOBILE_BREAKPOINT;
+    }
+
+    pageScrollUsesAbsoluteMap() {
+      return (
+        this.usesMobilePageScrollSync() && this._pageScrollSyncBound
+      );
+    }
+
+    isMobilePageScrollDrive() {
+      return (
+        this.usesMobilePageScrollSync() &&
+        !this.isDragging &&
+        !this.isSnapping &&
+        this.touchAxisLock !== "x"
+      );
+    }
+
+    ensurePageScrollSync() {
+      if (this._pageScrollSyncBound || !this.usesMobilePageScrollSync()) return;
+      const smooth = window.customSmoothScroll;
+      if (!smooth?.on) return;
+      this.onPageScrollSync = () => {
+        if (window.innerWidth > MOBILE_BREAKPOINT) return;
+        if (this.isDragging || this.touchAxisLock === "x") return;
+        this.syncScrollFromPage();
+      };
+      smooth.on("scroll", this.onPageScrollSync);
+      this._pageScrollSyncBound = true;
+    }
+
+    bindSmoothScrollSync() {
+      this.ensurePageScrollSync();
+      if (this._pageScrollSyncBound || this._pageScrollSyncPoll) return;
+      this._pageScrollSyncPoll = setInterval(() => {
+        this.ensurePageScrollSync();
+        if (this._pageScrollSyncBound) clearInterval(this._pageScrollSyncPoll);
+      }, 50);
+      setTimeout(() => clearInterval(this._pageScrollSyncPoll), 15000);
+    }
+
+    unbindSmoothScrollSync() {
+      if (this._pageScrollSyncPoll) clearInterval(this._pageScrollSyncPoll);
+      const smooth = window.customSmoothScroll;
+      if (smooth?.off && this.onPageScrollSync && this._pageScrollSyncBound) {
+        smooth.off("scroll", this.onPageScrollSync);
+      }
+      this._pageScrollSyncBound = false;
     }
 
     ensureZoomButtons() {
@@ -905,6 +1093,10 @@
       }
 
       this.rebuildSnapPositions();
+      if (!isInitial && this.usesMobilePageScrollSync()) {
+        this.reanchorPageScroll();
+        this.commitTrackTransform();
+      }
     }
 
     rebuildSnapPositions() {
@@ -951,7 +1143,7 @@
 
     updateMotionSettings() {
       const isMobile = window.innerWidth <= MOBILE_BREAKPOINT;
-      this.pageScrollMultiplier = isMobile ? 0.55 : 0.28;
+      this.pageScrollMultiplier = 0.28;
       this.lerp = 0.06;
       this.scrollLerp = isMobile ? 0.22 : 0.18;
       this.dragLerp = 0.18;
@@ -975,6 +1167,7 @@
       });
       this.root.addEventListener("touchend", () => this.onDragEnd());
       this.root.addEventListener("touchcancel", () => this.onDragEnd());
+      this.bindSmoothScrollSync();
     }
 
     handleResize() {
@@ -985,19 +1178,28 @@
       this.cloneItems();
       this.applySideMargins();
       this.calculateDimensions();
+      if (this.usesMobilePageScrollSync()) {
+        this.reanchorPageScroll();
+      }
     }
 
     handleInfiniteScroll() {
       const originalWidth = this.originalWidth;
       const maxX = this.totalWidth - originalWidth;
       if (originalWidth <= 0) return;
+      let baseShift = 0;
       while (this.scrollX < 0) {
         this.scrollX += originalWidth;
         this.smoothScrollX += originalWidth;
+        baseShift += originalWidth;
       }
       while (this.scrollX > maxX) {
         this.scrollX -= originalWidth;
         this.smoothScrollX -= originalWidth;
+        baseShift -= originalWidth;
+      }
+      if (baseShift !== 0 && this.pageScrollBaseX !== null) {
+        this.pageScrollBaseX += baseShift;
       }
     }
 
@@ -1011,13 +1213,32 @@
 
     syncScrollFromPage() {
       if (isLightboxScrollLocked()) return;
-      if (this.isDragging || this.pendingTouch) return;
+      if (this.isDragging || this.touchAxisLock === "x") return;
+      this.ensurePageScrollSync();
       const scrollY = getPageScrollY();
+      const mobile = this.usesMobilePageScrollSync();
+      const absoluteMap = mobile && this._pageScrollSyncBound;
+
+      if (absoluteMap) {
+        this.ensurePageScrollAnchor();
+        const dy = scrollY - this.pageScrollBaseY;
+        this.scrollX = this.pageScrollBaseX + dy * this.pageScrollMultiplier;
+        this.handleInfiniteScroll();
+        this.smoothScrollX = this.scrollX;
+        this.lastPageScrollY = scrollY;
+        this.commitTrackTransform();
+        return;
+      }
+
       if (this.isInViewport()) {
         const deltaY = scrollY - this.lastPageScrollY;
         if (deltaY !== 0) {
           this.scrollX += deltaY * this.pageScrollMultiplier;
           this.handleInfiniteScroll();
+          if (mobile) {
+            this.smoothScrollX = this.scrollX;
+            this.commitTrackTransform();
+          }
         }
       }
       this.lastPageScrollY = scrollY;
@@ -1048,6 +1269,7 @@
       if (touch) {
         this.pendingTouch = true;
         this.touchAxisLock = null;
+        this.touchHadHorizontalLock = false;
         this.isDragging = false;
         this.touchStartX = touch.clientX;
         this.dragStartX = touch.clientX;
@@ -1071,8 +1293,12 @@
           if (Math.abs(deltaX) < 6 && Math.abs(deltaY) < 6) return;
           this.touchAxisLock =
             Math.abs(deltaX) > Math.abs(deltaY) ? "x" : "y";
+          if (this.touchAxisLock === "x") {
+            this.touchHadHorizontalLock = true;
+          }
           if (this.touchAxisLock === "y") {
             this.pendingTouch = false;
+            this.touchAxisLock = null;
             this.disableTouchDrag();
             return;
           }
@@ -1107,6 +1333,13 @@
       this.touchAxisLock = null;
       this.willSnapOnEnd = false;
       this.disableTouchDrag();
+      if (
+        this.usesMobilePageScrollSync() &&
+        (shouldSnap || this.touchHadHorizontalLock)
+      ) {
+        this.reanchorPageScroll();
+      }
+      this.touchHadHorizontalLock = false;
       this.lastPageScrollY = getPageScrollY();
       this.root.classList.remove("is-grabbing");
       if (shouldSnap) this.snapToNearestImage();
@@ -1116,6 +1349,8 @@
       if (!this.lastFrameTime) this.lastFrameTime = time;
       const dt = Math.min(time - this.lastFrameTime, 50);
       this.lastFrameTime = time;
+
+      const pageScrollDriven = this.isMobilePageScrollDrive();
 
       if (!isLightboxScrollLocked()) {
         this.syncScrollFromPage();
@@ -1129,18 +1364,41 @@
       } else {
         motionLerp = this.scrollLerp;
       }
-      if (!isLightboxScrollLocked()) {
-        const lerpFactor = 1 - Math.exp(-motionLerp * 60 * (dt / 1000));
-        this.smoothScrollX += (this.scrollX - this.smoothScrollX) * lerpFactor;
+      if (!isLightboxScrollLocked() && !pageScrollDriven) {
+        const needsLerp =
+          !this.usesMobilePageScrollSync() ||
+          this.isDragging ||
+          this.isSnapping;
+        if (needsLerp) {
+          const lerpFactor = 1 - Math.exp(-motionLerp * 60 * (dt / 1000));
+          this.smoothScrollX +=
+            (this.scrollX - this.smoothScrollX) * lerpFactor;
+        }
+        this.commitTrackTransform();
       }
       if (this.isSnapping && Math.abs(this.scrollX - this.smoothScrollX) < 0.2) {
         this.smoothScrollX = this.scrollX;
         this.isSnapping = false;
       }
-      this.container.style.transform = `translate3d(${-this.smoothScrollX}px, 0, 0)`;
       this.rafId = requestAnimationFrame((t) => this.animate(t));
     }
   }
+
+  function syncBlogGalleriesAfterPageScroll() {
+    if (isLightboxScrollLocked()) return;
+    document.querySelectorAll(".blog-infinite-gallery").forEach((root) => {
+      const inst = root.__blogInfiniteGalleryInstance;
+      if (
+        inst?.usesMobilePageScrollSync() &&
+        !inst.isDragging &&
+        inst.touchAxisLock !== "x"
+      ) {
+        inst.syncScrollFromPage();
+      }
+    });
+  }
+
+  window.__blogInfiniteGalleryAfterPageScroll = syncBlogGalleriesAfterPageScroll;
 
   window.initAllBlogInfiniteGalleries = function initAllBlogInfiniteGalleries() {
     document.querySelectorAll(".blog-infinite-gallery").forEach((root) => {

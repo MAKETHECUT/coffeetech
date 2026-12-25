@@ -4,11 +4,15 @@
       ? String(window.__cftCdnBase).replace(/\/?$/, "/")
       : "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/"
   );
+  const isPreviewHost =
+    typeof window.__cftIsLocalPreviewHost === "function"
+      ? window.__cftIsLocalPreviewHost(location.hostname)
+      : /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
   const forceCdn = window.__cftUseCdnAssets === true;
   const isLocalDev =
     !forceCdn &&
     (location.protocol === "file:" ||
-      /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) ||
+      isPreviewHost ||
       !/coffee-tech\.com|netlify\.app/i.test(location.hostname));
   const BASE = isLocalDev ? "" : PROD_BASE;
   const DEPS = [
@@ -18,7 +22,7 @@
     "blog-infinite-gallery.js",
   ];
   const MAIN = "script.js";
-  const ASSET_V = "2026122513";
+  const ASSET_V = "2026122516";
   const cache = new Map();
 
   function withAssetVersion(file) {
