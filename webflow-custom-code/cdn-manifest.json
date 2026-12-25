@@ -1,12 +1,15 @@
 {
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
+  "commitPin": "2d5a9fe",
   "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main",
-  "styleVersion": "2026122465",
-  "assetVersion": "2026122465",
+  "styleVersion": "2026122516",
+  "assetVersion": "2026122516",
   "files": {
-    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026122465",
-    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026122465",
-    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026122465"
+    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@2d5a9fe/style.css?v=2026122516",
+    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026122516",
+    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026122516",
+    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-infinite-gallery.js?v=2026122516",
+    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/script.js?v=2026122516"
   }
 }
