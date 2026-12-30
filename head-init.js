@@ -1,5 +1,96 @@
 /* cft-head-init.js — head-bootstrap + audit-bootstrap + loading.js */
+/** CDN pins follow this file's jsDelivr URL — Webflow Head only needs one head-init.js tag. */
 (() => {
+  const FALLBACK_CDN_BASE =
+    "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main";
+  const FALLBACK_ASSET_V = "2026123093";
+
+  function parseHeadInitCdnFromScriptUrl() {
+    let el = document.currentScript;
+    if (!el) {
+      const list = document.querySelectorAll('script[src*="head-init.js"]');
+      el = list.length ? list[list.length - 1] : null;
+    }
+    const src = el?.src || "";
+    let commit = "";
+    const commitMatch = src.match(
+      /coffeetech@([a-zA-Z0-9._-]+)\/head-init\.js/i,
+    );
+    if (commitMatch) commit = commitMatch[1];
+    let assetV = "";
+    try {
+      const u = new URL(src, window.location.href);
+      assetV = u.searchParams.get("v") || "";
+    } catch (_) {}
+    return { commit, assetV };
+  }
+
+  const parsed = parseHeadInitCdnFromScriptUrl();
+  if (window.__cftCdnBase == null) {
+    window.__cftCdnBase = parsed.commit
+      ? `https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@${parsed.commit}`
+      : FALLBACK_CDN_BASE;
+  }
+  if (window.__cftAssetV == null) {
+    window.__cftAssetV = parsed.assetV || FALLBACK_ASSET_V;
+  }
+  if (window.__cftUseCdnAssets == null) {
+    window.__cftUseCdnAssets = true;
+  }
+  if (typeof window.__cftIsLocalPreviewHost !== "function") {
+    window.__cftIsLocalPreviewHost = function (host) {
+      if (/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(host)) return true;
+      if (/^192\.168\.\d{1,3}\.\d{1,3}$/i.test(host)) return true;
+      if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/i.test(host)) return true;
+      if (/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/i.test(host)) return true;
+      return false;
+    };
+  }
+
+  window.__cftLoadFooterBootstrap = function __cftLoadFooterBootstrap() {
+    if (window.__cftFooterBootstrapLoaded || window.__cftFooterBootstrapLoading) {
+      return;
+    }
+    const base = String(window.__cftCdnBase || "").replace(/\/?$/, "/");
+    if (!base) return;
+    const v = String(window.__cftAssetV || FALLBACK_ASSET_V);
+    const src = `${base}footer-bootstrap.js?v=${encodeURIComponent(v)}`;
+    if (
+      document.querySelector(
+        'script[data-cft-footer-bootstrap="1"], script[src*="footer-bootstrap.js"]',
+      )
+    ) {
+      window.__cftFooterBootstrapLoaded = true;
+      return;
+    }
+    window.__cftFooterBootstrapLoading = true;
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = false;
+    s.dataset.cftFooterBootstrap = "1";
+    s.onload = () => {
+      window.__cftFooterBootstrapLoaded = true;
+    };
+    s.onerror = () => {
+      window.__cftFooterBootstrapLoading = false;
+      console.warn("[cft] footer-bootstrap.js failed to load:", src);
+    };
+    (document.head || document.documentElement).appendChild(s);
+  };
+})();
+
+(() => {
+  if (window.__cftIsStagingHost == null) {
+    window.__cftIsStagingHost = /\.webflow\.io$/i.test(location.hostname);
+  }
+  if (
+    window.__cftIsStagingHost &&
+    window.__cftWeglotConfig &&
+    window.__cftWeglotConfig.wait_transition
+  ) {
+    window.__cftWeglotConfig.wait_transition = false;
+  }
+
   function detectAuditBrowser() {
     try {
       if (navigator.webdriver) return true;
@@ -238,7 +329,12 @@
   function deferWeglot() {
     const WEGLOT_SRC = "https://cdn.weglot.com/weglot.min.js";
     const config = window.__cftWeglotConfig;
-    if (!config || window.__cftWeglotScheduled || window.__cftIsAuditBrowser)
+    if (
+      window.__cftIsStagingHost ||
+      !config ||
+      window.__cftWeglotScheduled ||
+      window.__cftIsAuditBrowser
+    )
       return;
     window.__cftWeglotScheduled = true;
 
@@ -342,6 +438,7 @@
 
 (() => {
   window.__cftLoadingManaged = true;
+  window.__cftLoadFooterBootstrap?.();
 
   // Hard refresh should behave like a first visit (session flags skip loader/header fade).
   try {
@@ -383,12 +480,23 @@
     }
   })();
 
-  const MODEL_LOAD_TIMEOUT_MS = isMobile ? 5000 : 8000;
-  const CDN_LOAD_TIMEOUT_MS = 5000;
+  const isStagingHost =
+    window.__cftIsStagingHost === true ||
+    /\.webflow\.io$/i.test(location.hostname);
+  window.__cftIsStagingHost = isStagingHost;
+
+  const MODEL_LOAD_TIMEOUT_MS = isStagingHost
+    ? 1200
+    : isMobile
+      ? 5000
+      : 8000;
+  const CDN_LOAD_TIMEOUT_MS = isStagingHost ? 2000 : 5000;
   // Minimal gate — branding flash only; model/scripts never block content reveal.
   const LOADER_MIN_MS = isMobile ? 550 : 650;
   const LOADER_MAX_MS = isMobile ? 1200 : 1400;
-  const LOADER_SAFETY_MS = LOADER_MIN_MS + MODEL_LOAD_TIMEOUT_MS + 2500;
+  const LOADER_SAFETY_MS = isStagingHost
+    ? LOADER_MIN_MS + 2000
+    : LOADER_MIN_MS + MODEL_LOAD_TIMEOUT_MS + 2500;
 
   const isAuditBrowser = window.__cftIsAuditBrowser;
 
@@ -711,6 +819,9 @@
     if (!document.querySelector("model-viewer")) {
       return false;
     }
+    if (isStagingHost) {
+      return false;
+    }
 
     const hardCap = gateStart + MODEL_LOAD_TIMEOUT_MS + 2000;
 
@@ -816,7 +927,9 @@
       await modelPipe;
     } catch (_) {}
 
-    await waitForSplitTextReady(1500);
+    if (!isStagingHost) {
+      await waitForSplitTextReady(1500);
+    }
 
     clearInterval(progressTimer);
     setProgress(100);
