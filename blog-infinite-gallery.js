@@ -5,7 +5,7 @@
  * — drag + snap; wheel nudge when hovered in view
  */
 (function blogInfiniteGalleryModule() {
-  const GALLERY_REV = 2;
+  const GALLERY_REV = 3;
   if (window.__blogInfiniteGalleryRev >= GALLERY_REV) return;
   window.__blogInfiniteGalleryRev = GALLERY_REV;
 
@@ -1428,7 +1428,42 @@
     });
   };
 
+  /** Webflow often strips <video> from rich-text embeds; hydrate from data-page-url. */
+  const BLOG_NATIVE_VIDEO_POSTERS = {
+    "https://cdn.prod.website-files.com/6978cf5d8e122e23793db0cd/6b2d4b863451c7b81ce6f35d_dada-ghibli-r90.mp4":
+      "https://cdn.prod.website-files.com/6978cf5d8e122e23793db0d1/69871699354f14ebbb025a79_ghibli_90_new_11_0006_converted.avif",
+  };
+
+  window.initBlogNativeVideoFigures = function initBlogNativeVideoFigures() {
+    document.querySelectorAll(".blog-native-video[data-page-url]").forEach((fig) => {
+      const mount = fig.querySelector(":scope > div");
+      if (!mount || mount.querySelector("video")) return;
+      const src = fig.getAttribute("data-page-url");
+      if (!src) return;
+      const poster =
+        fig.getAttribute("data-poster") ||
+        BLOG_NATIVE_VIDEO_POSTERS[src] ||
+        "";
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.preload = "metadata";
+      if (poster) video.poster = poster;
+      video.title =
+        fig.getAttribute("data-video-title") ||
+        "Roasting coffee on the Ghibli R90 — Coffee-Tech Engineering";
+      const source = document.createElement("source");
+      source.src = src;
+      source.type = "video/mp4";
+      video.appendChild(source);
+      mount.appendChild(video);
+      fig.style.removeProperty("padding-bottom");
+    });
+  };
+
   function boot() {
+    window.initBlogNativeVideoFigures();
     window.initAllBlogInfiniteGalleries();
   }
 
