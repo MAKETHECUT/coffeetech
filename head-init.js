@@ -26,13 +26,15 @@
   }
 
   const parsed = parseHeadInitCdnFromScriptUrl();
-  if (window.__cftCdnBase == null) {
-    window.__cftCdnBase = parsed.commit
-      ? `https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@${parsed.commit}`
-      : FALLBACK_CDN_BASE;
+  if (parsed.commit) {
+    window.__cftCdnBase = `https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@${parsed.commit}`;
+  } else if (window.__cftCdnBase == null) {
+    window.__cftCdnBase = FALLBACK_CDN_BASE;
   }
-  if (window.__cftAssetV == null) {
-    window.__cftAssetV = parsed.assetV || FALLBACK_ASSET_V;
+  if (parsed.assetV) {
+    window.__cftAssetV = parsed.assetV;
+  } else if (window.__cftAssetV == null) {
+    window.__cftAssetV = FALLBACK_ASSET_V;
   }
   if (window.__cftUseCdnAssets == null) {
     window.__cftUseCdnAssets = true;
