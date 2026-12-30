@@ -18,14 +18,9 @@
     return false;
   }
   const BASE = shouldUseRelativeAssets() ? "" : PROD_BASE;
-  const DEPS = [
-    "gsap.min.js",
-    "scrolltrigger.min.js",
-    "splittext.min.js",
-    "blog-infinite-gallery.js",
-  ];
+  const CORE_DEPS = ["gsap.min.js", "scrolltrigger.min.js", "splittext.min.js"];
   const MAIN = "script.js";
-  const ASSET_V = "2026123091";
+  const ASSET_V = "2026123092";
   const cache = new Map();
 
   function withAssetVersion(file) {
@@ -33,9 +28,15 @@
     return file + join + "v=" + ASSET_V;
   }
 
-  function preloadHint(file) {
-    const href = BASE + file;
-    if (document.querySelector('link[rel="preload"][as="script"][href="' + href + '"]')) {
+  function blogGalleryScriptSrc() {
+    if (window.__cftBlogGalleryScript) {
+      return String(window.__cftBlogGalleryScript);
+    }
+    return BASE + withAssetVersion("blog-infinite-gallery.js");
+  }
+
+  function preloadScriptSrc(href) {
+    if (!href || document.querySelector('link[rel="preload"][as="script"][href="' + href + '"]')) {
       return;
     }
     const link = document.createElement("link");
@@ -45,8 +46,11 @@
     document.head.appendChild(link);
   }
 
-  function loadScript(file) {
-    const src = BASE + withAssetVersion(file);
+  function preloadHint(file) {
+    preloadScriptSrc(BASE + withAssetVersion(file));
+  }
+
+  function loadScriptSrc(src) {
     if (cache.has(src)) return cache.get(src);
     const promise = new Promise((resolve, reject) => {
       if (document.querySelector('script[src="' + src + '"]')) {
@@ -64,13 +68,19 @@
     return promise;
   }
 
+  function loadScript(file) {
+    return loadScriptSrc(BASE + withAssetVersion(file));
+  }
+
   function preloadAllDuringLoader() {
-    DEPS.forEach(preloadHint);
+    CORE_DEPS.forEach(preloadHint);
+    preloadScriptSrc(blogGalleryScriptSrc());
     preloadHint(MAIN);
   }
 
   function loadAppScripts() {
-    return Promise.allSettled(DEPS.map(loadScript))
+    return Promise.allSettled(CORE_DEPS.map(loadScript))
+      .then(() => loadScriptSrc(blogGalleryScriptSrc()))
       .then(() => loadScript(MAIN))
       .catch((err) => {
         console.warn("[cft] App scripts failed to load:", err);
