@@ -5,8 +5,9 @@
  * — drag + snap; wheel nudge when hovered in view
  */
 (function blogInfiniteGalleryModule() {
-  if (window.__blogInfiniteGalleryModule) return;
-  window.__blogInfiniteGalleryModule = true;
+  const GALLERY_REV = 2;
+  if (window.__blogInfiniteGalleryRev >= GALLERY_REV) return;
+  window.__blogInfiniteGalleryRev = GALLERY_REV;
 
   const MOBILE_BREAKPOINT = 650;
   const CLONE_ATTR = "data-blog-gallery-clone";
