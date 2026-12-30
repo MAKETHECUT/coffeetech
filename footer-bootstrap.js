@@ -25,7 +25,7 @@
     "blog-infinite-gallery.js",
   ];
   const MAIN = "script.js";
-  const ASSET_V = "2026123075";
+  const ASSET_V = "2026123083";
   const cache = new Map();
 
   function withAssetVersion(file) {
