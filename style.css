@@ -362,6 +362,27 @@
   background: #0d0e13;
 }
 
+/* In-article video embed — never taller than viewport; width follows aspect ratio (not edge-to-edge story fill) */
+.blog-post-page .blog-content .w-richtext > .w-embed:has(> video) {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+}
+
+.blog-post-page .blog-content .w-richtext > .w-embed > video {
+  display: block !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 90vh !important;
+  max-height: 90dvh !important;
+  margin-inline: auto;
+  border-radius: var(--border-radius);
+  background: #0d0e13;
+  object-fit: contain;
+}
+
 /* Blog post h1 — 30% smaller type only (inherits line-height / letter-spacing from global h1) */
 .blog-post-page .center-block h1 {
   max-width: 100%;
