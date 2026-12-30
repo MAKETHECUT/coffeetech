@@ -9,12 +9,15 @@
       ? window.__cftIsLocalPreviewHost(location.hostname)
       : /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
   const forceCdn = window.__cftUseCdnAssets === true;
-  const isLocalDev =
-    !forceCdn &&
-    (location.protocol === "file:" ||
-      isPreviewHost ||
-      !/coffee-tech\.com|netlify\.app/i.test(location.hostname));
-  const BASE = isLocalDev ? "" : PROD_BASE;
+  /** Relative / same-origin scripts only for file:// and LAN preview — not Webflow staging (.webflow.io). */
+  function shouldUseRelativeAssets() {
+    if (forceCdn || window.__cftUseCdnAssets === true) return false;
+    if (window.__cftUseCdnAssets === false) return true;
+    if (location.protocol === "file:") return true;
+    if (isPreviewHost) return true;
+    return false;
+  }
+  const BASE = shouldUseRelativeAssets() ? "" : PROD_BASE;
   const DEPS = [
     "gsap.min.js",
     "scrolltrigger.min.js",
@@ -22,7 +25,7 @@
     "blog-infinite-gallery.js",
   ];
   const MAIN = "script.js";
-  const ASSET_V = "2026122516";
+  const ASSET_V = "2026123072";
   const cache = new Map();
 
   function withAssetVersion(file) {

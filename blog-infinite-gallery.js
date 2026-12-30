@@ -1400,8 +1400,27 @@
 
   window.__blogInfiniteGalleryAfterPageScroll = syncBlogGalleriesAfterPageScroll;
 
+  /** Webflow rich-text embeds may ship viewport/track without the root wrapper. */
+  function collectBlogInfiniteGalleryRoots() {
+    const roots = new Set();
+    document.querySelectorAll(".blog-infinite-gallery").forEach((el) => {
+      if (el.querySelector(".blog-infinite-gallery__track")) roots.add(el);
+    });
+    document.querySelectorAll(".blog-infinite-gallery__viewport").forEach((vp) => {
+      const track = vp.querySelector(".blog-infinite-gallery__track");
+      if (!track) return;
+      let root = vp.closest(".blog-infinite-gallery");
+      if (!root) {
+        root = vp.parentElement;
+        if (root) root.classList.add("blog-infinite-gallery");
+      }
+      if (root) roots.add(root);
+    });
+    return [...roots];
+  }
+
   window.initAllBlogInfiniteGalleries = function initAllBlogInfiniteGalleries() {
-    document.querySelectorAll(".blog-infinite-gallery").forEach((root) => {
+    collectBlogInfiniteGalleryRoots().forEach((root) => {
       const existing = root.__blogInfiniteGalleryInstance;
       if (existing) existing.destroy();
       new BlogInfiniteGallery(root);
