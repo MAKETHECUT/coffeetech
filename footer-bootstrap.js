@@ -22,6 +22,9 @@
     "gsap.min.js",
     "scrolltrigger.min.js",
     "splittext.min.js",
+    "blog-case-meta.js",
+    "blog-gallery-from-cms.js",
+    "blog-video-from-cms.js",
     "blog-infinite-gallery.js",
   ];
   const MAIN = "script.js";

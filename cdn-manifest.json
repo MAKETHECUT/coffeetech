@@ -2,12 +2,16 @@
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
   "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main",
-  "styleVersion": "2026122510",
-  "assetVersion": "2026122510",
+  "styleVersion": "2026123138",
+  "assetVersion": "2026123138",
   "files": {
-    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026122510",
-    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026122510",
-    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026122510",
-    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-infinite-gallery.js?v=2026122510"
+    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026123138",
+    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026123138",
+    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026123138",
+    "blog-case-meta.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-case-meta.js?v=2026123138",
+    "blog-gallery-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-gallery-from-cms.js?v=2026123138",
+    "blog-video-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-video-from-cms.js?v=2026123138",
+    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-infinite-gallery.js?v=2026123138",
+    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/script.js?v=2026123138"
   }
 }

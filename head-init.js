@@ -3,7 +3,7 @@
 (() => {
   const FALLBACK_CDN_BASE =
     "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main";
-  const FALLBACK_ASSET_V = "2026123093";
+  const FALLBACK_ASSET_V = "2026123138";
 
   function parseHeadInitCdnFromScriptUrl() {
     let el = document.currentScript;

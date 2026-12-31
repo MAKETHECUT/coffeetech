@@ -10,6 +10,111 @@
   --blog-prose-section-gap: 2vw;
   --blog-infinite-gallery-margin-block: 6vw;
 }
+/* Hidden CMS video link — read by blog-video-from-cms.js */
+.blog-post-page .blog-content .blog-cms-video-source {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Hidden CMS Gallery multi-image list — read by blog-gallery-from-cms.js */
+.blog-post-page .blog-content .blog-cms-gallery-source {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+/* Rich-text editor section titles — hidden after blog-case-meta.js runs */
+.blog-post-page .blog-content .w-richtext[data-blog-case-meta-done="1"] > h6,
+.blog-content .w-richtext[data-blog-case-meta-done="1"] > h6,
+.blog-post-page .blog-content .w-richtext > h6,
+.blog-content .w-richtext > h6 {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+/* CMS source (H6 + H4 labels + P values) — visible hierarchy until script builds the grid */
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h6,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h6 {
+  display: block !important;
+  font-family: var(--primary-font, 'Inter', sans-serif) !important;
+  font-size: 0.72vw !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: var(--grey-beige) !important;
+  line-height: 1.35 !important;
+  margin: 2vw 0 0.85vw !important;
+  padding: 0 !important;
+  border-top: 1px solid rgba(103, 98, 94, 0.18);
+  padding-top: 1.35vw !important;
+}
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h6:first-child,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h6:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h4,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h4 {
+  font-family: var(--primary-font, 'Inter', sans-serif) !important;
+  font-size: 0.72vw !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: var(--grey-beige) !important;
+  line-height: 1.35 !important;
+  margin: 1.1vw 0 0.35vw !important;
+  padding: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  text-align: left !important;
+}
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h5 ~ h4,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h5 ~ h4 {
+  font-size: 2.35vw !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.05em !important;
+  text-transform: none !important;
+  color: var(--dark-blue) !important;
+  margin: var(--blog-prose-section-gap) 0 0.75vw !important;
+}
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h4 + p,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h4 + p {
+  font-family: var(--primary-font, 'Inter', sans-serif) !important;
+  font-size: 1.55vw !important;
+  font-weight: 500 !important;
+  color: var(--dark-blue) !important;
+  line-height: 1.28 !important;
+  letter-spacing: -0.03em !important;
+  margin: 0 0 1.25vw !important;
+  max-width: none !important;
+}
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h5 ~ h4 + p,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h5 ~ h4 + p {
+  font-size: 1vw !important;
+  font-weight: 450 !important;
+  line-height: 1.6 !important;
+  letter-spacing: -0.02em !important;
+  margin: 0 0 var(--blog-richtext-flex-gap) !important;
+}
+.blog-post-page .blog-content .w-richtext:not([data-blog-case-meta-done]) > h4:first-of-type + p,
+.blog-content .w-richtext:not([data-blog-case-meta-done]) > h4:first-of-type + p {
+  font-size: 2.65vw !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.04em !important;
+}
 .blog-post-page .blog-content .w-richtext .blog-case-meta,
 .blog-content .w-richtext .blog-case-meta {
   margin: 0;
@@ -49,7 +154,9 @@
 
 /* CMS flat markup: metrics grid in a second embed without wrappers / hr between blocks */
 .blog-post-page .blog-content .w-richtext > .w-embed:has(.blog-case-meta__grid--metrics),
-.blog-content .w-richtext > .w-embed:has(.blog-case-meta__grid--metrics) {
+.blog-content .w-richtext > .w-embed:has(.blog-case-meta__grid--metrics),
+.blog-post-page .blog-content .w-richtext > .blog-case-meta--metrics,
+.blog-content .w-richtext > .blog-case-meta--metrics {
   margin-top: var(--blog-case-meta-rule-gap) !important;
   padding-top: var(--blog-case-meta-rule-gap) !important;
   border-top: 1px solid rgba(103, 98, 94, 0.22);
@@ -64,7 +171,9 @@
 }
 
 .blog-post-page .blog-content .w-richtext > .w-embed:has(.blog-case-meta__grid--metrics) + h5::before,
-.blog-content .w-richtext > .w-embed:has(.blog-case-meta__grid--metrics) + h5::before {
+.blog-content .w-richtext > .w-embed:has(.blog-case-meta__grid--metrics) + h5::before,
+.blog-post-page .blog-content .w-richtext > .blog-case-meta--metrics + h5::before,
+.blog-content .w-richtext > .blog-case-meta--metrics + h5::before {
   content: "";
   display: block;
   width: 100%;
