@@ -2,7 +2,7 @@
 /** CDN pins follow this file's jsDelivr URL — Webflow Head only needs one head-init.js tag. */
 (() => {
   const FALLBACK_CDN_BASE =
-    "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6";
+    "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20";
   const FALLBACK_ASSET_V = "2026123148";
 
   function parseHeadInitCdnFromScriptUrl() {

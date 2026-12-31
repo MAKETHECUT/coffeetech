@@ -1,20 +1,14 @@
 {
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
-  "commitPin": "f9dbbf6",
+  "commitPin": "d7b1e20",
   "webflowManualOnly": ["head-init.js", "style.css"],
-  "webflowNote": "Use commit pin @f9dbbf6 in both URLs (not @main) — jsDelivr can serve stale footer-bootstrap on @main. Same ?v= on both.",
-  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6",
+  "webflowNote": "Use commit pin @d7b1e20 in both URLs (not @main). Same ?v=2026123148 on both.",
+  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20",
   "styleVersion": "2026123148",
   "assetVersion": "2026123148",
   "files": {
-    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/style.css?v=2026123148",
-    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/head-init.js?v=2026123148",
-    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/footer-bootstrap.js?v=2026123148",
-    "blog-case-meta.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-case-meta.js?v=2026123148",
-    "blog-gallery-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-gallery-from-cms.js?v=2026123148",
-    "blog-video-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-video-from-cms.js?v=2026123148",
-    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-infinite-gallery.js?v=2026123148",
-    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/script.js?v=2026123148"
+    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20/style.css?v=2026123148",
+    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20/head-init.js?v=2026123148"
   }
 }

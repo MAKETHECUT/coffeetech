@@ -2,7 +2,7 @@
   const PROD_BASE = (
     window.__cftCdnBase
       ? String(window.__cftCdnBase).replace(/\/?$/, "/")
-      : "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/"
+      : "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20/"
   );
   const isPreviewHost =
     typeof window.__cftIsLocalPreviewHost === "function"
