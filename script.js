@@ -1052,32 +1052,48 @@
       window.matchMedia("(pointer: coarse)").matches ||
       "ontouchstart" in window ||
       navigator.maxTouchPoints > 0,
+    /** SPA page transition (clip vs fade): viewport only — not touch/coarse (DevTools device mode stays desktop). */
+    PAGE_TRANSITION_MOBILE_MAX_WIDTH = 650,
+    isMobilePageTransition = () =>
+      window.innerWidth <= PAGE_TRANSITION_MOBILE_MAX_WIDTH,
+    TRANSITION_PAGE_EASE = parseCubicBezier(
+      "cubic-bezier(.58,.50,0,.99)",
+    ),
     TRANSITION_CONFIG_DESKTOP = {
-      duration: 0.7,
-      ease: parseCubicBezier("cubic-bezier(.60,.30,.01,.99)"),
-      overlayOpacity: 0.4,
+      duration: 0.8,
+      ease: TRANSITION_PAGE_EASE,
+      /** clip-path: eased scalar progress (custom bezier on inset() snaps in GSAP) */
+      clipEase: TRANSITION_PAGE_EASE,
+      clipDuration: 0.8,
+      incomingMotionDelay: 0,
+      overlayDuration: 0.6,
+      overlayEase: "power1.inOut",
+      overlayOpacity: 0.52,
       overlayColor: "black",
       overlayZIndex: 50,
-      currentPageY: -300,
+      /** Out/in motion in vw (not px) — scales on every viewport width */
+      currentPageYVw: -18,
       currentPageScale: 1,
-      incomingPageStartY: 300,
-      incomingPageEndY: 0,
+      incomingPageStartYVw: 7,
+      incomingPageEndYVw: 0,
       incomingPageStartScale: 1,
       incomingPageEndScale: 1,
-      clipPathStart: "inset(90% 30% 15% 29%)",
+      clipPathStart: "inset(99% 30% 15% 29%)",
       clipPathEnd: "inset(0% 0% 0% 0%)",
       containerZIndex: 100,
     },
     TRANSITION_CONFIG_MOBILE = {
-      duration: 0.4,
-      ease: "power2.inOut",
+      duration: 0.6,
+      ease: TRANSITION_PAGE_EASE,
+      overlayDuration: 0.3,
+      overlayEase: "power2.inOut",
       overlayOpacity: 0,
       overlayColor: "transparent",
       overlayZIndex: 50,
-      currentPageY: 0,
+      currentPageYVw: 0,
       currentPageScale: 1,
-      incomingPageStartY: 0,
-      incomingPageEndY: 0,
+      incomingPageStartYVw: 0,
+      incomingPageEndYVw: 0,
       incomingPageStartScale: 1,
       incomingPageEndScale: 1,
       clipPathStart: "inset(0% 0% 0% 0%)",
@@ -1085,7 +1101,9 @@
       containerZIndex: 100,
     },
     getTransitionConfig = () =>
-      isMobileDevice() ? TRANSITION_CONFIG_MOBILE : TRANSITION_CONFIG_DESKTOP,
+      isMobilePageTransition()
+        ? TRANSITION_CONFIG_MOBILE
+        : TRANSITION_CONFIG_DESKTOP,
     USERACCESS_ASSET_BASE =
       "file:" === location.protocol ||
       /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) ||
@@ -1227,14 +1245,33 @@
     const t = e.target.closest("a");
     if (!t) return;
     const n = t.getAttribute("href") || t.getAttribute("data-href");
-    !n ||
+    if (
+      !n ||
       "_blank" === t.getAttribute("target") ||
       n.startsWith("#") ||
       n.startsWith("mailto:") ||
       n.startsWith("tel:") ||
       n.includes("=") ||
-      n.includes("?") ||
-      void 0;
+      n.includes("?")
+    ) {
+      return;
+    }
+    prefetchPage(n).catch(() => {});
+  }
+  function handleLinkPrefetchPointer(e) {
+    const t = e.target.closest("a");
+    if (!t || e.defaultPrevented) return;
+    const n = t.getAttribute("href") || t.getAttribute("data-href");
+    if (
+      !n ||
+      t.getAttribute("target") === "_blank" ||
+      n.startsWith("#") ||
+      n.startsWith("mailto:") ||
+      n.startsWith("tel:")
+    ) {
+      return;
+    }
+    prefetchPage(n).catch(() => {});
   }
   function initPageTransitions() {
     const e = qsa("a"),
@@ -1244,7 +1281,9 @@
       (e.removeEventListener("click", navigateWithAnimation),
         e.addEventListener("click", navigateWithAnimation),
         e.removeEventListener("mouseenter", handleLinkHover, !0),
-        e.addEventListener("mouseenter", handleLinkHover, !0));
+        e.addEventListener("mouseenter", handleLinkHover, !0),
+        e.removeEventListener("pointerdown", handleLinkPrefetchPointer, !0),
+        e.addEventListener("pointerdown", handleLinkPrefetchPointer, !0));
     }),
       t.forEach((e) => {
         (e.removeEventListener("click", navigateWithAnimation),
@@ -1289,7 +1328,12 @@
     const normalizedUrl = urlObj.pathname + urlObj.search;
   
     try {
-      // Always fetch fresh HTML for SPA transitions (avoids stale .page-wrapper / Webflow meta)
+      const cached = pageCache.get(normalizedUrl);
+      if (cached && cached.html) {
+        const doc = new DOMParser().parseFromString(cached.html, "text/html");
+        return { html: cached.html, doc };
+      }
+      // Fetch when not prefetched / cached
       const response = await fetch(normalizedUrl, { cache: "no-store" });
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -1457,15 +1501,17 @@
     // Use provided config or fallback to desktop config
     if (!cfg) cfg = TRANSITION_CONFIG;
   
-    const isMobile = isMobileDevice();
+    const isMobile = isMobilePageTransition();
     const rect = currentPageWrapper.getBoundingClientRect();
     const transformOrigin = rect
       ? `${((window.innerWidth / 2 - rect.left) / rect.width) * 100}% ${((window.innerHeight / 2 - rect.top) / rect.height) * 100}%`
       : "50% 50%";
     qsa(".transition-container").forEach((el) => el.remove());
   
+    const useLeadDimOverlay =
+      !isMobile && window.__cftTransitionLeadOverlay;
     const overlay =
-      cfg.overlayOpacity > 0
+      cfg.overlayOpacity > 0 && !useLeadDimOverlay
         ? (() => {
             const el = document.createElement("div");
             el.className = "transition-overlay";
@@ -1497,7 +1543,205 @@
   
     return { overlay, transitionContainer, newContent, transformOrigin };
   }
+
+  let _pageTransitionLeadTween = null;
+
+  function lockBodyScrollForTransition(scrollY) {
+    const y = Math.max(0, Math.round(scrollY || 0));
+    if (smoothScrollInstance) {
+      smoothScrollInstance.stop();
+      smoothScrollInstance.targetScroll = y;
+      smoothScrollInstance.currentScroll = y;
+    }
+    document.body.style.overflow = document.documentElement.style.overflow =
+      "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${y}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    /* Do not scrollTo(0) while locked — fights fixed top offset + smooth scroll and causes a heavy jump */
+  }
+
+  function pageTransitionMotionY(vw) {
+    const n = Number(vw);
+    if (!Number.isFinite(n) || n === 0) return 0;
+    return `${n}vw`;
+  }
+
+  function preparePageWrapperForTransition(pageWrapper) {
+    if (!pageWrapper || typeof gsap === "undefined") return;
+    gsap.killTweensOf(pageWrapper);
+    gsap.set(pageWrapper, {
+      y: 0,
+      scale: 1,
+      opacity: 1,
+      clearProps: "transform",
+    });
+  }
+
+  function getTransitionOverlayMotion(cfg) {
+    const c = cfg || getTransitionConfig();
+    return {
+      duration: c.overlayDuration ?? 0.3,
+      ease: c.overlayEase ?? "power2.inOut",
+    };
+  }
+
+  function tweenPageTransitionOverlay(dimEl, targetOpacity, cfg) {
+    if (!dimEl) return null;
+    const { duration, ease } = getTransitionOverlayMotion(cfg);
+    return tweenTransitionDimTo(dimEl, targetOpacity, duration, ease);
+  }
+
+  function getTransitionDimElement(fallbackOverlay) {
+    const lead = window.__cftTransitionLeadOverlay;
+    if (lead && lead.isConnected) return lead;
+    return fallbackOverlay || null;
+  }
+
+  function tweenTransitionDimTo(dimEl, targetOpacity, duration, ease) {
+    if (!dimEl) return null;
+    if (typeof gsap === "undefined") return null;
+    const current = Number(gsap.getProperty(dimEl, "opacity"));
+    const fromOpacity = Number.isFinite(current) ? current : 0;
+    return gsap.fromTo(
+      dimEl,
+      { opacity: fromOpacity },
+      {
+        opacity: targetOpacity,
+        duration,
+        ease,
+        overwrite: "auto",
+      },
+    );
+  }
+
+  function parseInsetPercents(insetStr) {
+    const m = String(insetStr || "").match(
+      /inset\(\s*([-\d.]+)%\s+([-\d.]+)%\s+([-\d.]+)%\s+([-\d.]+)%\s*\)/i,
+    );
+    if (m) {
+      return [
+        parseFloat(m[1]),
+        parseFloat(m[2]),
+        parseFloat(m[3]),
+        parseFloat(m[4]),
+      ];
+    }
+    const one = String(insetStr || "").match(/inset\(\s*([-\d.]+)%/i);
+    return one ? [parseFloat(one[1]), 0, 0, 0] : [100, 0, 0, 0];
+  }
+
+  function formatInsetPercents(values) {
+    const [t, r, b, l] = values;
+    return `inset(${t}% ${r}% ${b}% ${l}%)`;
+  }
+
+  /** Ease 0→1 scalar, lerp all inset sides — reliable with cubic-bezier. */
+  function tweenTransitionClipReveal(container, cfg) {
+    const duration = cfg.clipDuration ?? cfg.duration;
+    const ease = cfg.clipEase ?? cfg.ease;
+    const from = parseInsetPercents(cfg.clipPathStart);
+    const to = parseInsetPercents(cfg.clipPathEnd);
+    const progress = { value: 0 };
+    gsap.set(container, {
+      clipPath: cfg.clipPathStart,
+      force3D: true,
+    });
+    return gsap.to(progress, {
+      value: 1,
+      duration,
+      ease,
+      onUpdate: () => {
+        const p = progress.value;
+        const current = from.map((start, i) => start + (to[i] - start) * p);
+        gsap.set(container, { clipPath: formatInsetPercents(current) });
+      },
+      onComplete: () => {
+        gsap.set(container, { clipPath: cfg.clipPathEnd });
+      },
+    });
+  }
+
+  /** Immediate feedback while fetch + DOM prep run (kills dead half-second). */
+  function startPageTransitionLeadIn() {
+    if (window.__cftTransitionLeadOverlay) return;
+    clearPageTransitionLeadIn();
+    const cfg = getTransitionConfig();
+    const mobile = isMobilePageTransition();
+    const targetOpacity = mobile
+      ? 0.22
+      : Math.min(cfg.overlayOpacity * 0.58, 0.36);
+    const el = document.createElement("div");
+    el.className = "transition-overlay transition-lead-in";
+    el.style.cssText = `position:fixed;inset:0;background:${cfg.overlayColor};opacity:0;z-index:${cfg.containerZIndex - 1};pointer-events:none;`;
+    document.body.appendChild(el);
+    window.__cftTransitionLeadOverlay = el;
+    const overlayMotion = getTransitionOverlayMotion(cfg);
+    if (typeof gsap !== "undefined") {
+      _pageTransitionLeadTween = gsap.to(el, {
+        opacity: targetOpacity,
+        duration: overlayMotion.duration,
+        ease: overlayMotion.ease,
+      });
+    } else {
+      el.style.transition = `opacity ${overlayMotion.duration * 1000}ms ease-in-out`;
+      requestAnimationFrame(() => {
+        el.style.opacity = String(targetOpacity);
+      });
+    }
+  }
+
+  function resetPageTransitionMotionState() {
+    window.__cftPageTransitionExitStarted = false;
+    window.__cftPageTransitionExitOverlay = null;
+    clearPageTransitionLeadIn();
+    qsa(".transition-exit-preview").forEach((el) => el.remove());
+  }
+
+  function clearPageTransitionLeadIn(immediate = true) {
+    if (_pageTransitionLeadTween) {
+      _pageTransitionLeadTween.kill();
+      _pageTransitionLeadTween = null;
+    }
+    const el = window.__cftTransitionLeadOverlay;
+    if (!el || !el.isConnected) {
+      window.__cftTransitionLeadOverlay = null;
+      return;
+    }
+    if (
+      immediate ||
+      typeof gsap === "undefined" ||
+      isTransitioning
+    ) {
+      el.remove();
+      window.__cftTransitionLeadOverlay = null;
+      return;
+    }
+    gsap.to(el, {
+      opacity: 0,
+      duration: 0.25,
+      ease: "power1.inOut",
+      onComplete: () => {
+        if (el.isConnected) el.remove();
+        if (window.__cftTransitionLeadOverlay === el) {
+          window.__cftTransitionLeadOverlay = null;
+        }
+      },
+    });
+  }
   
+  function runAfterLayoutReady(fn) {
+    return new Promise((resolve, reject) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          Promise.resolve(fn()).then(resolve, reject);
+        });
+      });
+    });
+  }
+
   // Animate transition
   function animateTransition(
     overlay,
@@ -1507,60 +1751,67 @@
     transformOrigin,
   ) {
     const cfg = getTransitionConfig();
-    const isMobile = isMobileDevice();
+    const isMobile = isMobilePageTransition();
   
+    const dimEl = getTransitionDimElement(overlay);
+
     if (isMobile) {
-      // Mobile: Simple fade in/out transition
-      // Set initial state - new content invisible, current page visible
+      preparePageWrapperForTransition(currentPageWrapper);
       gsap.set(newContent, { opacity: 0 });
       gsap.set(currentPageWrapper, { opacity: 1 });
-  
-      // Fade out current page and fade in new page simultaneously
-      return Promise.all([
-        gsap.to(currentPageWrapper, {
-          opacity: 0,
-          duration: cfg.duration,
-          ease: cfg.ease,
-        }),
-        gsap.to(newContent, {
-          opacity: 1,
-          duration: cfg.duration,
-          ease: cfg.ease,
-        }),
-      ]);
-    } else {
-      // Desktop: Complex transition with transforms and clip-path
-      gsap.set(newContent, {
-        y: cfg.incomingPageStartY,
-        scale: cfg.incomingPageStartScale,
-        opacity: 1,
-      });
+
       return Promise.all(
         [
-          overlay
-            ? gsap.to(overlay, {
-                opacity: cfg.overlayOpacity,
-                duration: cfg.duration,
-                ease: cfg.ease,
-              })
-            : null,
           gsap.to(currentPageWrapper, {
-            y: cfg.currentPageY,
+            opacity: 0,
+            duration: cfg.duration,
+            ease: cfg.ease,
+            force3D: true,
+          }),
+          gsap.to(newContent, {
+            opacity: 1,
+            duration: cfg.duration,
+            ease: cfg.ease,
+            force3D: true,
+          }),
+          dimEl ? tweenPageTransitionOverlay(dimEl, 0, cfg) : null,
+        ].filter(Boolean),
+      );
+    } else {
+      // Desktop: Complex transition with transforms and clip-path
+      preparePageWrapperForTransition(currentPageWrapper);
+      gsap.set(newContent, {
+        y: pageTransitionMotionY(cfg.incomingPageStartYVw),
+        scale: cfg.incomingPageStartScale,
+        opacity: 1,
+        force3D: true,
+      });
+      gsap.set(currentPageWrapper, { force3D: true });
+      gsap.killTweensOf([
+        currentPageWrapper,
+        transitionContainer,
+        newContent,
+        overlay,
+      ]);
+      return Promise.all(
+        [
+          tweenPageTransitionOverlay(dimEl, cfg.overlayOpacity, cfg),
+          gsap.to(currentPageWrapper, {
+            y: pageTransitionMotionY(cfg.currentPageYVw),
             scale: cfg.currentPageScale,
             transformOrigin,
             duration: cfg.duration,
             ease: cfg.ease,
+            force3D: true,
           }),
-          gsap.to(transitionContainer, {
-            clipPath: cfg.clipPathEnd,
-            duration: cfg.duration,
-            ease: cfg.ease,
-          }),
+          tweenTransitionClipReveal(transitionContainer, cfg),
           gsap.to(newContent, {
-            y: cfg.incomingPageEndY,
+            y: pageTransitionMotionY(cfg.incomingPageEndYVw),
             scale: cfg.incomingPageEndScale,
             duration: cfg.duration,
+            delay: cfg.incomingMotionDelay || 0,
             ease: cfg.ease,
+            force3D: true,
           }),
         ].filter(Boolean),
       );
@@ -2237,6 +2488,16 @@
     document.documentElement.style.pointerEvents = "none";
   
     let pointerEventsLocked = true;
+    const transitionHardResetMs = 15000;
+    const transitionHardResetTimer = setTimeout(() => {
+      if (!isTransitioning) return;
+      console.warn("[cft] page transition timeout — releasing UI");
+      resetPageTransitionMotionState();
+      isTransitioning = false;
+      document.body.style.pointerEvents = "";
+      document.documentElement.style.pointerEvents = "";
+      qsa(".transition-container").forEach((el) => el.remove());
+    }, transitionHardResetMs);
   
     // Update history when transition actually starts
     history.pushState({}, "", url);
@@ -2247,8 +2508,12 @@
     initStickyBarCTA();
   
     try {
-      // Fetch new page with cache
-      const { doc } = await fetchPageWithCache(url);
+      const pending = window.__cftPendingPageFetch;
+      window.__cftPendingPageFetch = null;
+      const { doc } = pending
+        ? await pending
+        : await fetchPageWithCache(url);
+      if (!doc) throw new Error("Page fetch failed");
       const newPageWrapper = doc.querySelector(".page-wrapper");
       if (!newPageWrapper || !currentPageWrapper)
         throw new Error("Page wrapper not found");
@@ -2300,37 +2565,49 @@
         img.setAttribute("fetchpriority", "high");
       });
   
-      let __skipManagedAboutHeroParallax = false;
-  
-      // Avoid flicker/jump on About hero background when navigating from a scrolled page:
-      // ensure the image is decoded, then initialize its parallax ONCE (and let the generic
-      // init step skip it).
-      try {
-        const aboutBgImg = qs(".about-hero-bg img", newContent);
-        if (aboutBgImg) {
-          aboutBgImg.dataset.parallaxManaged = "1";
-          __skipManagedAboutHeroParallax = true;
-          aboutBgImg.style.willChange = "transform";
-  
+      const aboutBgImgForLater = qs(".about-hero-bg img", newContent);
+
+      cleanupProjectBadgeForPage(currentPageWrapper);
+      const animationPromise = runAfterLayoutReady(() =>
+        animateTransition(
+          overlay,
+          currentPageWrapper,
+          transitionContainer,
+          newContent,
+          transformOrigin,
+        ),
+      );
+      requestAnimationFrame(() => {
+        initPageComponents(newContent, true, true);
+        initGsapExtraAnimations(newContent);
+        animateHeadings(newContent);
+      });
+
+      await animationPromise;
+      clearPageTransitionLeadIn();
+
+      if (aboutBgImgForLater) {
+        try {
+          aboutBgImgForLater.dataset.parallaxManaged = "1";
+          aboutBgImgForLater.style.willChange = "transform";
           const initAboutBgParallax = () => {
             try {
               if (typeof ScrollTrigger !== "undefined") {
                 ScrollTrigger.getAll().forEach((st) => {
                   try {
-                    if (st && st.vars && st.vars.trigger === aboutBgImg)
+                    if (st && st.vars && st.vars.trigger === aboutBgImgForLater)
                       st.kill();
                   } catch (e) {}
                 });
               }
               if (typeof gsap !== "undefined") {
-                gsap.killTweensOf(aboutBgImg);
-                // Set a deterministic base state BEFORE creating ScrollTrigger to avoid a transient snap.
-                gsap.set(aboutBgImg, { yPercent: 0, force3D: true });
-                gsap.to(aboutBgImg, {
+                gsap.killTweensOf(aboutBgImgForLater);
+                gsap.set(aboutBgImgForLater, { yPercent: 0, force3D: true });
+                gsap.to(aboutBgImgForLater, {
                   yPercent: 20,
                   ease: "none",
                   scrollTrigger: {
-                    trigger: aboutBgImg,
+                    trigger: aboutBgImgForLater,
                     start: "top",
                     end: "bottom",
                     scrub: true,
@@ -2340,85 +2617,31 @@
               }
             } catch (e) {}
           };
-  
-          const onReady = () =>
+          const run = () =>
             requestAnimationFrame(() =>
               requestAnimationFrame(initAboutBgParallax),
             );
-  
-          if (aboutBgImg.complete) {
-            if (aboutBgImg.decode) {
-              aboutBgImg.decode().then(onReady).catch(onReady);
+          if (aboutBgImgForLater.complete) {
+            if (aboutBgImgForLater.decode) {
+              aboutBgImgForLater.decode().then(run).catch(run);
             } else {
-              onReady();
+              run();
             }
           } else {
-            aboutBgImg.addEventListener(
+            aboutBgImgForLater.addEventListener(
               "load",
               () => {
-                if (aboutBgImg.decode) {
-                  aboutBgImg.decode().then(onReady).catch(onReady);
+                if (aboutBgImgForLater.decode) {
+                  aboutBgImgForLater.decode().then(run).catch(run);
                 } else {
-                  onReady();
+                  run();
                 }
               },
               { once: true },
             );
           }
-        }
-      } catch (e) {}
-  
-      // Ensure non-viewport images remain lazy (don't convert all to eager)
-      // This improves initial page load performance
-  
-      // Initialize only critical viewport components first (skip scroll animations)
-      // Note: Finsweet wait is only on initial page load (initAfterPageReady), not here –
-      // waiting here would delay ALL transitions (old page may still have fs-cmsfilter in DOM)
-      cleanupProjectBadgeForPage(currentPageWrapper);
-      initPageComponents(newContent, true, true);
-      // Start smooth transition animation (newContent was pre-translated via weglotPreTranslateElement)
-      const animationPromise = animateTransition(
-        overlay,
-        currentPageWrapper,
-        transitionContainer,
-        newContent,
-        transformOrigin,
-      );
-  
-      // Initialize scroll animations and other components in parallel (non-blocking)
-      // These will be ready when animation completes
-      if (__skipManagedAboutHeroParallax && typeof window.qsa === "function") {
-        const __origQsa = window.qsa;
-        window.qsa = function (selector, root) {
-          const res = __origQsa(selector, root);
-          try {
-            if (
-              selector === ".about-hero-bg img" ||
-              (typeof selector === "string" &&
-                selector.includes(".about-hero-bg img"))
-            ) {
-              return Array.isArray(res)
-                ? res.filter(
-                    (el) =>
-                      !(el && el.dataset && el.dataset.parallaxManaged === "1"),
-                  )
-                : res;
-            }
-          } catch (e) {}
-          return res;
-        };
-        try {
-          initGsapExtraAnimations(newContent);
-        } finally {
-          window.qsa = __origQsa;
-        }
-      } else {
-        initGsapExtraAnimations(newContent);
+        } catch (e) {}
       }
-      animateHeadings(newContent);
-  
-      // Wait for animation to complete
-      await animationPromise;
   
       // Reset only cursor state classes before cleaning up old page
       // This ensures cursor classes (like "rotate", "scroll", "enter") are cleared when transitioning
@@ -2736,6 +2959,7 @@
         });
       });
     } catch (error) {
+      resetPageTransitionMotionState();
       isTransitioning = false;
       // Re-enable pointer events on error
       document.body.style.pointerEvents = "";
@@ -2763,6 +2987,7 @@
       if (smoothScrollInstance) smoothScrollInstance.start();
       window.location.href = url;
     } finally {
+      clearTimeout(transitionHardResetTimer);
       // If anything throws before we intentionally unlock interactions, never leave the page "frozen".
       if (pointerEventsLocked) {
         try {
@@ -2806,19 +3031,17 @@
     event.preventDefault();
     event.stopImmediatePropagation();
     transitionClickTime = Date.now();
+
+    window.__cftPendingPageFetch = fetchPageWithCache(url);
   
     // Clean up sticky CTA bar when clicking a link
     initStickyBarCTA();
+
+    startPageTransitionLeadIn();
   
-    // CRITICAL: Stop smooth scroll FIRST to prevent scroll animation conflict
-    // Get current scroll position from smooth scroll if available, otherwise use window scroll
     let scrollY;
     if (smoothScrollInstance && smoothScrollInstance.scroll !== undefined) {
       scrollY = smoothScrollInstance.scroll;
-      // Stop smooth scroll immediately to prevent it from continuing
-      smoothScrollInstance.stop();
-      // Force immediate scroll update to current position (stops any ongoing animation)
-      smoothScrollInstance.scrollTo(scrollY, { immediate: true });
     } else {
       scrollY =
         window.scrollY ||
@@ -2827,41 +3050,13 @@
     }
   
     savedScrollY = scrollY;
-  
-    // Prevent ScrollTrigger-driven parallax elements (e.g. `.about-hero-bg img`) from snapping back
-    // when we temporarily reset window scroll to 0 for the transition.
-    try {
-      const currentPageWrapper = qs(
-        ".page-wrapper:not(.transition-container .page-wrapper)",
-      );
-      if (currentPageWrapper) {
-        qsa(".about-hero-bg img", currentPageWrapper).forEach((img) => {
-          try {
-            const tr = window.getComputedStyle(img).transform;
-            if (tr && tr !== "none") img.style.transform = tr;
-            img.style.willChange = "transform";
-            if (typeof gsap !== "undefined") gsap.killTweensOf(img);
-            if (typeof ScrollTrigger !== "undefined") {
-              ScrollTrigger.getAll().forEach((st) => {
-                try {
-                  if (st && st.vars && st.vars.trigger === img) st.kill();
-                } catch (e) {}
-              });
-            }
-          } catch (e) {}
-        });
-      }
-    } catch (e) {}
-  
-    // Reset window scroll to 0 BEFORE setting position:fixed to prevent visual jump
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    document.body.style.overflow = document.documentElement.style.overflow =
-      "hidden";
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = "100%";
+
+    const pageWrapperForTransition = qs(
+      ".page-wrapper:not(.transition-container .page-wrapper)",
+    );
+    preparePageWrapperForTransition(pageWrapperForTransition);
+
+    lockBodyScrollForTransition(scrollY);
     lastUrl = url;
     setTimeout(() => (lastUrl = ""), 10);
   
