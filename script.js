@@ -1563,6 +1563,72 @@
     /* Do not scrollTo(0) while locked — fights fixed top offset + smooth scroll and causes a heavy jump */
   }
 
+  /**
+   * While body is `position:fixed` with negative `top`, the viewport still maps to an old scroll offset.
+   * Before injecting the new `.page-wrapper`, pin the locked viewport to document top (scroll 0).
+   */
+  function syncLockedBodyViewportToDocumentTop() {
+    savedScrollY = 0;
+    if (smoothScrollInstance) {
+      smoothScrollInstance.stop();
+      smoothScrollInstance.scrollTo(0, { immediate: true });
+    }
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (document.body.style.position === "fixed") {
+      document.body.style.top = "0px";
+    }
+  }
+
+  /** Zero scroll before clearing `position:fixed` — avoids one-frame flash of pre-lock scrollY. */
+  function releaseBodyScrollLockAtTop() {
+    savedScrollY = 0;
+    if (smoothScrollInstance) {
+      smoothScrollInstance.scrollTo(0, { immediate: true });
+    }
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+  }
+
+  let _smoothScrollScrollTriggerBound = false;
+  function bindSmoothScrollScrollTriggerUpdates() {
+    if (
+      _smoothScrollScrollTriggerBound ||
+      typeof ScrollTrigger === "undefined" ||
+      !smoothScrollInstance ||
+      typeof smoothScrollInstance.on !== "function"
+    ) {
+      return;
+    }
+    _smoothScrollScrollTriggerBound = true;
+    let scrollUpdateRaf = null;
+    let lastScrollTriggerUpdate = 0;
+    const SCROLL_TRIGGER_THROTTLE_MS = 48;
+    const updateScrollTrigger = () => {
+      ScrollTrigger.update();
+      scrollUpdateRaf = null;
+      if (isTouchDevice()) lastScrollTriggerUpdate = Date.now();
+    };
+    smoothScrollInstance.on("scroll", () => {
+      if (isTouchDevice()) {
+        const now = Date.now();
+        if (now - lastScrollTriggerUpdate < SCROLL_TRIGGER_THROTTLE_MS) return;
+      }
+      if (!scrollUpdateRaf) {
+        scrollUpdateRaf = requestAnimationFrame(updateScrollTrigger);
+      }
+    });
+  }
+
   function pageTransitionMotionY(vw) {
     const n = Number(vw);
     if (!Number.isFinite(n) || n === 0) return 0;
@@ -2564,8 +2630,19 @@
         img.setAttribute("loading", "eager");
         img.setAttribute("fetchpriority", "high");
       });
-  
-      const aboutBgImgForLater = qs(".about-hero-bg img", newContent);
+      qsa(".about-hero-bg img", newContent).forEach((img) => {
+        if (typeof gsap !== "undefined") {
+          gsap.set(img, { opacity: 0.8, force3D: true });
+        }
+      });
+
+      if (doc.body.id) document.body.id = doc.body.id;
+      syncHtmlDocumentMetaFromFetchedDoc(doc);
+      if (bodyMode) {
+        document.body.classList.remove("light-mode", "dark-mode");
+        document.body.classList.add(bodyMode);
+        updateHeaderTheme();
+      }
 
       cleanupProjectBadgeForPage(currentPageWrapper);
       const animationPromise = runAfterLayoutReady(() =>
@@ -2579,70 +2656,13 @@
       );
       requestAnimationFrame(() => {
         initPageComponents(newContent, true, true);
-        initGsapExtraAnimations(newContent);
         animateHeadings(newContent);
       });
 
       await animationPromise;
       clearPageTransitionLeadIn();
+      syncLockedBodyViewportToDocumentTop();
 
-      if (aboutBgImgForLater) {
-        try {
-          aboutBgImgForLater.dataset.parallaxManaged = "1";
-          aboutBgImgForLater.style.willChange = "transform";
-          const initAboutBgParallax = () => {
-            try {
-              if (typeof ScrollTrigger !== "undefined") {
-                ScrollTrigger.getAll().forEach((st) => {
-                  try {
-                    if (st && st.vars && st.vars.trigger === aboutBgImgForLater)
-                      st.kill();
-                  } catch (e) {}
-                });
-              }
-              if (typeof gsap !== "undefined") {
-                gsap.killTweensOf(aboutBgImgForLater);
-                gsap.set(aboutBgImgForLater, { yPercent: 0, force3D: true });
-                gsap.to(aboutBgImgForLater, {
-                  yPercent: 20,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: aboutBgImgForLater,
-                    start: "top",
-                    end: "bottom",
-                    scrub: true,
-                    invalidateOnRefresh: true,
-                  },
-                });
-              }
-            } catch (e) {}
-          };
-          const run = () =>
-            requestAnimationFrame(() =>
-              requestAnimationFrame(initAboutBgParallax),
-            );
-          if (aboutBgImgForLater.complete) {
-            if (aboutBgImgForLater.decode) {
-              aboutBgImgForLater.decode().then(run).catch(run);
-            } else {
-              run();
-            }
-          } else {
-            aboutBgImgForLater.addEventListener(
-              "load",
-              () => {
-                if (aboutBgImgForLater.decode) {
-                  aboutBgImgForLater.decode().then(run).catch(run);
-                } else {
-                  run();
-                }
-              },
-              { once: true },
-            );
-          }
-        } catch (e) {}
-      }
-  
       // Reset only cursor state classes before cleaning up old page
       // This ensures cursor classes (like "rotate", "scroll", "enter") are cleared when transitioning
       // WITHOUT resetting the cursor position/scale to prevent "sticking"
@@ -2777,16 +2797,16 @@
         );
       }
   
-      // Move newContent to replace currentPageWrapper
+      // Move newContent to replace currentPageWrapper (viewport already pinned to doc top above).
       transitionContainer.removeChild(newContent);
       const parent = currentPageWrapper.parentNode;
       parent.replaceChild(newContent, currentPageWrapper);
+      transitionContainer.remove();
       if (newContent.querySelector("model-viewer")) {
         if (typeof window.finishSpaHomeModelRestore === "function") {
           window.finishSpaHomeModelRestore(newContent);
         }
       }
-      syncHtmlDocumentMetaFromFetchedDoc(doc);
       // Weglot: content already pre-translated by weglotPreTranslateElement; no post-transition apply (avoids dark flash)
       // Sticky CTA bar lives outside .page-wrapper in product HTML; transition only injects wrapper content.
       // So ensure bar exists when landing on product page, and remove it when leaving product page.
@@ -2815,34 +2835,10 @@
       document.documentElement.style.pointerEvents = "";
       pointerEventsLocked = false;
   
-      // Update body and title
-      if (doc.body.id) document.body.id = doc.body.id;
       document.title = doc.title;
       updateCanonicalFromDoc(doc, url);
       transitionClickTime = null;
-      if (bodyMode) {
-        document.body.classList.remove("light-mode", "dark-mode");
-        document.body.classList.add(bodyMode);
-        updateHeaderTheme();
-      }
-  
-      try {
-        await ensureWebflowPageBundleForDoc(doc);
-        initResetWebflowSpa();
-        await webflowFlushPushQueue();
-        initWebflowFormsModuleReady(newContent);
-      } catch (e) {
-        console.warn("ensureWebflowPageBundleForDoc:", e);
-      }
-  
-      // After Webflow.destroy/ready (above), wire SPA links and non-Webflow section inits — same order as Barba + dennis.js
-      initPageTransitions();
-      ensurePostTransitionInits(newContent);
-      initTurnstileSubmitUntilTokenReadyInRoot(newContent);
-  
-      // Re-init Finsweet CMS Filter for blog/catalog when content was injected (SPA transition)
-      initFinsweetForTransition(newContent);
-  
+
       // Clean up GSAP animations on transition elements before removing them
       if (typeof gsap !== "undefined") {
         if (overlay) {
@@ -2866,48 +2862,34 @@
       }
   
       overlay?.remove();
-      transitionContainer.remove();
-  
-      // Reset scroll position to top for new page (don't restore savedScrollY)
-      savedScrollY = 0;
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.width = "";
-      document.body.style.overflow = "";
-      document.documentElement.style.overflow = "";
-  
-      // Reset scroll and restart smooth scroll immediately (no delay)
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
+
+      releaseBodyScrollLockAtTop();
       resetPageScroll();
-      if (smoothScrollInstance)
-        smoothScrollInstance.scrollTo(0, { immediate: true });
-      // Use batched ScrollTrigger updates; throttle on mobile to reduce jank
-      if (typeof ScrollTrigger !== "undefined" && smoothScrollInstance) {
-        let scrollUpdateRaf = null;
-        let lastScrollTriggerUpdate = 0;
-        const SCROLL_TRIGGER_THROTTLE_MS = 48;
-        const updateScrollTrigger = () => {
-          ScrollTrigger.update();
-          scrollUpdateRaf = null;
-          if (isTouchDevice()) lastScrollTriggerUpdate = Date.now();
-        };
-        smoothScrollInstance.on("scroll", () => {
-          if (isTouchDevice()) {
-            const now = Date.now();
-            if (now - lastScrollTriggerUpdate < SCROLL_TRIGGER_THROTTLE_MS)
-              return;
-          }
-          if (!scrollUpdateRaf) {
-            scrollUpdateRaf = requestAnimationFrame(updateScrollTrigger);
-          }
+      bindSmoothScrollScrollTriggerUpdates();
+      initGsapExtraAnimations(newContent);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
         });
+      });
+
+      try {
+        await ensureWebflowPageBundleForDoc(doc);
+        initResetWebflowSpa();
+        await webflowFlushPushQueue();
+        initWebflowFormsModuleReady(newContent);
+      } catch (e) {
+        console.warn("ensureWebflowPageBundleForDoc:", e);
       }
-  
+
+      initPageTransitions();
+      ensurePostTransitionInits(newContent);
+      initTurnstileSubmitUntilTokenReadyInRoot(newContent);
+      initFinsweetForTransition(newContent);
+
       // Document-level functions
       initHeaderTheme();
-      animateFooterRevealScrub();
+      requestAnimationFrame(() => animateFooterRevealScrub());
       initScrollToTop();
   
       // Re-lock viewport height after page transition (mobile only)
@@ -2930,15 +2912,6 @@
       document.documentElement.style.pointerEvents = "";
       pointerEventsLocked = false;
   
-      // Refresh ScrollTrigger (all old triggers were already killed in cleanupBeforePageTransition)
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          if (typeof ScrollTrigger !== "undefined") {
-            ScrollTrigger.refresh();
-          }
-        }, 100);
-      });
-  
       // Re-init sticky CTA and late components
       setTimeout(() => initStickyBarCTA(newContent), 800);
       setTimeout(() => ensurePostTransitionInits(newContent), 1000);
@@ -2947,8 +2920,10 @@
       // So "loading" was never removed and pageReady was never fired. Reset so initAfterPageReady
       // runs again for the new page (SplitText, model wrap + entrance when returning to home).
       document.documentElement.classList.remove("loading");
+      window.__cftSpaPageReadyLight = true;
       window.__initAfterPageReadyDone = false;
       window.dispatchEvent(new CustomEvent("pageReady"));
+      window.__cftSpaPageReadyLight = false;
       "function" == typeof window.syncLanguageSelectors && window.syncLanguageSelectors();
       "function" == typeof window.syncLanguageAfterSpa && window.syncLanguageAfterSpa();
   
@@ -3279,9 +3254,10 @@
     };
     return (c && (h.scrollTrigger = c), gsap.to(g, h));
   }
-  function animateHeadings(e = null) {
+  function animateHeadings(e = null, options = {}) {
     if (window.__cftIsAuditBrowser) return;
     if ("undefined" == typeof SplitText || "undefined" == typeof gsap) return;
+    const spaCommit = options && options.spaCommit === true;
     const t = e || document,
       n = qsa(ANIMATED_ELEMENTS_SELECTOR, t);
     if (0 === n.length) return;
@@ -3330,8 +3306,24 @@
       const n = t.classList.contains("text-link"),
         s = t.getBoundingClientRect(),
         l = 0.9 * window.innerHeight,
-        a = s.top < l && s.bottom > 0,
-        isHeroParagraph = !!t.closest(".hero-paragaph"),
+        a = s.top < l && s.bottom > 0;
+      if (spaCommit && a) {
+        gsap.set(t, {
+          opacity: 1,
+          visibility: "visible",
+          clearProps: "clipPath,transform",
+        });
+        t.querySelectorAll("h1, h2, h3, h4, h5, h6, p").forEach((el) => {
+          gsap.set(el, {
+            visibility: "visible",
+            opacity: 1,
+            pointerEvents: "auto",
+            clearProps: "clipPath,transform",
+          });
+        });
+        return;
+      }
+      const isHeroParagraph = !!t.closest(".hero-paragaph"),
         c = isHeroParagraph && a
           ? "top bottom"
           : n && a
@@ -3438,21 +3430,28 @@
     }),
       "undefined" != typeof ScrollTrigger &&
         requestAnimationFrame(() => {
-          (ScrollTrigger.refresh(),
-            qsa(".text-link", t).forEach((e) => {
-              if (e._linesScrollTrigger) {
-                e._linesScrollTrigger.refresh();
-                const t = e.getBoundingClientRect(),
-                  n = 0.9 * window.innerHeight;
-                t.top < n &&
-                  t.bottom > 0 &&
-                  e._linesScrollTrigger &&
-                  !e._linesScrollTrigger.isActive &&
-                  (e._linesTween && e._linesTween.play(0),
-                  e._opacityTween && e._opacityTween.play(0));
+          if (spaCommit) {
+            ScrollTrigger.refresh();
+            return;
+          }
+          ScrollTrigger.refresh();
+          qsa(".text-link", t).forEach((e) => {
+            if (e._linesScrollTrigger) {
+              e._linesScrollTrigger.refresh();
+              const rect = e.getBoundingClientRect(),
+                vh = 0.9 * window.innerHeight;
+              if (
+                rect.top < vh &&
+                rect.bottom > 0 &&
+                e._linesScrollTrigger &&
+                !e._linesScrollTrigger.isActive
+              ) {
+                e._linesTween && e._linesTween.play(0);
+                e._opacityTween && e._opacityTween.play(0);
               }
-            }),
-            ScrollTrigger.refresh());
+            }
+          });
+          ScrollTrigger.refresh();
         }));
   }
   function initGsapExtraAnimations(e = null) {
@@ -11938,6 +11937,27 @@
               const o = qs(".page-wrapper");
               async function i() {
                 if (!window.__initAfterPageReadyDone) {
+                  if (window.__cftSpaPageReadyLight) {
+                    window.__initAfterPageReadyDone = !0;
+                    document.documentElement.classList.remove(
+                      "pre-split-hide",
+                      "cft-loader-exiting",
+                    );
+                    window.__cftHeavyAnimationsDone = !0;
+                    const spaHeader = qs(".header");
+                    if (spaHeader) {
+                      spaHeader.style.visibility = "visible";
+                      spaHeader.style.opacity = "1";
+                    }
+                    if (
+                      !window.__cftDefer3dUntilHeroDone &&
+                      !window.__cftModelInitScheduled &&
+                      qs("model-viewer")
+                    ) {
+                      scheduleModelInit();
+                    }
+                    return;
+                  }
                   if (!window.__firstOverlayDismissed) {
                     return void window.addEventListener(
                       "firstOverlayDismissed",
