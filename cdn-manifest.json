@@ -1,6 +1,8 @@
 {
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
+  "webflowManualOnly": ["head-init.js", "style.css"],
+  "webflowNote": "Update only those two URLs in Webflow. head-init injects footer-bootstrap from GitHub; footer-bootstrap loads gsap, blog-*, and script.js with the same ?v= as head-init.",
   "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main",
   "styleVersion": "2026123138",
   "assetVersion": "2026123138",
