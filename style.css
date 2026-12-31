@@ -818,4 +818,16 @@ html.blog-gallery-lightbox-open .blog-gallery-lightbox * {
   }
 }
 
+/* Placeholder copy from Webflow — never show while overlay is open */
+.features-overlay.active:not(#ticket-overlay):not(#distributor-overlay):not(
+    .is-overlay-content-ready
+  )
+  .features-overlay-info,
+.tech-overlay.active:not(.is-overlay-content-ready) .tech-overlay-info,
+.specialty-overlay.active:not(.is-overlay-content-ready) .features-overlay-info,
+.specialty-overlay.active:not(.is-overlay-content-ready) .specialty-overlay-info {
+  opacity: 0;
+  visibility: hidden;
+}
+
 

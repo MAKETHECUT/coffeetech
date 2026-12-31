@@ -6582,6 +6582,13 @@
     content.style.transition = "";
     content.style.clipPath = "";
   }
+  const OVERLAY_PLACEHOLDER_TITLE = "Feature Title";
+  const OVERLAY_PLACEHOLDER_DESC =
+    "Feature description will appear here.";
+  function setOverlayContentReady(overlayEl, ready) {
+    overlayEl &&
+      overlayEl.classList.toggle("is-overlay-content-ready", !!ready);
+  }
   function activateFeaturesOverlay(overlayEl) {
     if (!overlayEl) return;
     mountFeaturesOverlayOnBody(overlayEl);
@@ -6686,7 +6693,8 @@
         ),
         (t._simpleOpenHandlers = null));
       const e = () => {
-          (activateFeaturesOverlay(t),
+          (setOverlayContentReady(t, !0),
+            activateFeaturesOverlay(t),
             (document.body.style.overflow = "hidden"));
         },
         n = () => {
@@ -6886,23 +6894,35 @@
             });
         }
       }
-      if (!i)
-        return void console.warn("Failed to get feature data for index:", o);
-      if (!i.title && !i.image)
-        return void console.warn("Feature data is empty for index:", o, i);
+      if (!i) {
+        console.warn("Failed to get feature data for index:", o);
+        return !1;
+      }
+      if (!i.title && !i.image) {
+        console.warn("Feature data is empty for index:", o, i);
+        return !1;
+      }
+      const titleText = (i.title || "").trim();
+      const descText = (i.description || "").trim();
+      const stillPlaceholder =
+        d.textContent === OVERLAY_PLACEHOLDER_TITLE ||
+        u.textContent === OVERLAY_PLACEHOLDER_DESC;
       if (
         t.classList.contains("active") &&
         h === o &&
-        d.textContent === i.title &&
-        u.textContent === i.description &&
+        !stillPlaceholder &&
+        d.textContent === titleText &&
+        u.textContent === descText &&
         c.textContent === i.number &&
         a.src === (i.image || a.src)
       )
-        return;
+        return !0;
+      setOverlayContentReady(t, !0);
       ((h = o),
-        i.title && ((d.textContent = i.title), (a.alt = i.title)),
+        (d.textContent = titleText),
+        (a.alt = titleText || a.alt || ""),
         (c.textContent = i.number),
-        i.description ? (u.textContent = i.description) : (u.textContent = ""),
+        (u.textContent = descText),
         i.image &&
           ((a.style.opacity = ""),
           (a.style.visibility = ""),
@@ -6930,6 +6950,7 @@
           s = Math.min(Math.floor(o / i), r);
         e.currentIndex !== s && ((e.currentIndex = s), e.updateSlider());
       }
+      return (void t.offsetHeight, !0);
     }
     function v(e) {
       const n = f();
@@ -6960,7 +6981,12 @@
       }
       o
         ? o.title || o.image
-          ? (y(e), activateFeaturesOverlay(t))
+          ? y(e)
+            ? (void t.offsetHeight, activateFeaturesOverlay(t))
+            : console.error(
+                "Cannot open overlay - failed to apply feature copy for index:",
+                e,
+              )
           : console.error("Cannot open overlay - data is empty for index:", e, o)
         : console.error("Cannot open overlay - no data found for index:", e, {
             overlay: t.id || t.className,
@@ -7252,8 +7278,8 @@
           description: i,
         };
       })(e);
-      t &&
-        ((m = e),
+      if (!t) return !1;
+      ((m = e),
         t.image &&
           ((s.style.opacity = ""),
           (s.style.visibility = ""),
@@ -7271,10 +7297,12 @@
         (s.alt = t.title),
         (l.textContent = t.number),
         (a.textContent = t.title),
-        (c.textContent = t.description));
+        (c.textContent = t.description),
+        setOverlayContentReady(n, !0));
+      return !0;
     }
     function f(e) {
-      (h(e), activateFeaturesOverlay(n));
+      (h(e) && activateFeaturesOverlay(n));
     }
     function p() {
       deactivateFeaturesOverlay(n);
