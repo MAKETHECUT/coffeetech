@@ -3,7 +3,7 @@
  * Replaces legacy rich-text embeds; mount point = H6 marker and/or existing embed.
  */
 (function blogGalleryFromCmsModule() {
-  const REV = 1;
+  const REV = 2;
   if (window.__blogGalleryFromCmsRev >= REV) return;
   window.__blogGalleryFromCmsRev = REV;
 
@@ -11,8 +11,50 @@
   const GALLERY_H6 = /case study\s*[—–-]\s*in-article gallery/i;
   const DEFAULT_ARIA = "Case study photo gallery";
 
+  function parseGalleryJson(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return [];
+    try {
+      const data = JSON.parse(text);
+      if (!Array.isArray(data)) return [];
+      return data
+        .map((item) => ({
+          src: String(item?.src || item?.url || "").trim(),
+          alt: String(item?.alt || "").trim(),
+        }))
+        .filter((x) => x.src);
+    } catch (_) {
+      return [];
+    }
+  }
+
   function getCmsGalleryImages() {
     const source = document.querySelector("[data-blog-cms-gallery-source]");
+    const roots = source
+      ? [source, document.querySelector(".blog-content"), document.body].filter(Boolean)
+      : [document.querySelector(".blog-content"), document.body].filter(Boolean);
+
+    const sourceAttr = source?.getAttribute?.("data-blog-cms-gallery-json");
+    if (sourceAttr) {
+      const fromAttr = parseGalleryJson(sourceAttr);
+      if (fromAttr.length) return fromAttr;
+    }
+
+    const jsonHosts = document.querySelectorAll("[data-blog-cms-gallery-json]");
+    for (const host of jsonHosts) {
+      const raw =
+        host.getAttribute("data-blog-cms-gallery-json") || host.textContent || "";
+      const fromJson = parseGalleryJson(raw);
+      if (fromJson.length) return fromJson;
+    }
+
+    for (const root of roots) {
+      const jsonNode = root.querySelector("[data-blog-cms-gallery-json]");
+      if (!jsonNode || jsonHosts.length) continue;
+      const fromJson = parseGalleryJson(jsonNode.textContent);
+      if (fromJson.length) return fromJson;
+    }
+
     if (!source) return [];
     return [...source.querySelectorAll("img")]
       .map((img) => ({
