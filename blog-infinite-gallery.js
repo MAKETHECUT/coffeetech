@@ -1466,6 +1466,7 @@
       video.appendChild(source);
       mount.appendChild(video);
       fig.style.removeProperty("padding-bottom");
+      fig.style.height = "auto";
     });
   };
 
