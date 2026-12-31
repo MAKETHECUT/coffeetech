@@ -6538,11 +6538,8 @@
         t,
       );
     n && o && i.length > 0 && initSingleFeaturesOverlay(t, n, o, i);
-    const r = qsa(".hot-dot[data-tech-image]", t);
-    if (r.length > 0 && (!n || !o)) {
-      const e = n || qs("#tech-overlay, .tech-overlay", t);
-      e && initSingleFeaturesOverlay(t, e, null, r);
-    }
+    initTechnologyOverlay(t);
+    initSpecialtyOverlay(t);
     (qsa(".features-slider, .boxes-grid", t).forEach((sliderEl) => {
       const n = sliderEl.closest("section");
       if (!n) return;
@@ -8838,217 +8835,17 @@
   }
   function initTechnologyOverlay(e = null) {
     const t = e || document,
-      n = qs("#tech-overlay", t),
-      o = qsa(".hot-dot[data-tech-image]", t);
-    if (!n || 0 === o.length) return;
-    (n._resizeHandler &&
-      (window.removeEventListener("resize", n._resizeHandler),
-      (n._resizeHandler = null)),
-      o.forEach((e) => {
-        e._techOverlayClickHandler &&
-          (e.removeEventListener("click", e._techOverlayClickHandler),
-          (e._techOverlayClickHandler = null));
-      }));
-    const i = qs("#tech-overlay-close", t),
-      r = qs("#tech-overlay-img", t),
-      s = qs("#tech-overlay-number", t),
-      l = qs("#tech-overlay-title", t),
-      a = qs("#tech-overlay-description", t),
-      c = qs("#tech-overlay-prev", t),
-      d = qs("#tech-overlay-next", t);
-    if (
-      (i &&
-        i._closeHandler &&
-        (i.removeEventListener("click", i._closeHandler),
-        (i._closeHandler = null)),
-      c &&
-        c._prevHandler &&
-        (c.removeEventListener("click", c._prevHandler), (c._prevHandler = null)),
-      d &&
-        d._nextHandler &&
-        (d.removeEventListener("click", d._nextHandler), (d._nextHandler = null)),
-      n._escapeHandler &&
-        (document.removeEventListener("keydown", n._escapeHandler),
-        (n._escapeHandler = null)),
-      n._backgroundClickHandler &&
-        (n.removeEventListener("click", n._backgroundClickHandler),
-        (n._backgroundClickHandler = null)),
-      !(i && r && s && l && a && c && d))
-    )
-      return;
-    let u = 0;
-    function m() {
-      return qsa(".hot-dot[data-tech-image]", t);
-    }
-    function g(e) {
-      const t = m()[e];
-      if (!t) return null;
-      const n = t.getAttribute("data-tech-image") || "",
-        o = t.getAttribute("data-tech-title") || "",
-        i = t.getAttribute("data-tech-description") || "";
-      return {
-        title: o,
-        image: n,
-        number: `(${String(e + 1).padStart(2, "0")})`,
-        description: i,
-      };
-    }
-    function h(e) {
-      let t = g(e);
-      if (!t || (!t.title && !t.image)) {
-        const n = m()[e];
-        if (n) {
-          const o = n.getAttribute("data-tech-image") || "",
-            i = n.getAttribute("data-tech-title") || "",
-            r = n.getAttribute("data-tech-description") || "";
-          (i || o) &&
-            (t = {
-              title: i,
-              image: o,
-              number: `(${String(e + 1).padStart(2, "0")})`,
-              description: r,
-            });
-        }
-      }
-      t && (t.title || t.image)
-        ? (n.classList.contains("active") &&
-            u === e &&
-            l.textContent === t.title &&
-            a.textContent === t.description &&
-            s.textContent === t.number &&
-            r.src === (t.image || r.src)) ||
-          ((u = e),
-          t.title && ((l.textContent = t.title), (r.alt = t.title)),
-          (s.textContent = t.number),
-          t.description ? (a.textContent = t.description) : (a.textContent = ""),
-          t.image &&
-            ((r.style.opacity = ""),
-            (r.style.visibility = ""),
-            (r.style.display = ""),
-            (r.onload = function () {
-              ((this.style.opacity = ""),
-                (this.style.visibility = ""),
-                (this.style.display = ""));
-            }),
-            (r.src = t.image),
-            (r.onerror = function () {
-              (console.warn("Roasting overlay image failed to load:", this.src),
-                (this.style.display = "none"));
-            })))
-        : console.warn("Failed to get tech data for index:", e);
-    }
-    function f() {
-      n.classList.remove("active");
-    }
-    function p() {
-      const e = m();
-      h((u + 1) % e.length);
-    }
-    function y() {
-      const e = m();
-      h((u - 1 + e.length) % e.length);
-    }
-    o.forEach((e, o) => {
-      const i = (i) => {
-        (i.preventDefault(), i.stopPropagation());
-        const r = parseInt(e.getAttribute("data-feature-index") || String(o)),
-          s = Array.from(t.querySelectorAll(".hot-dot[data-tech-image]"));
-        s.sort(
-          (e, t) =>
-            parseInt(e.getAttribute("data-feature-index") || "0") -
-            parseInt(t.getAttribute("data-feature-index") || "0"),
-        );
-        const l = s.findIndex((t) => t === e);
-        !(function (e) {
-          const t = m();
-          if (e >= t.length)
-            return void console.error(
-              "Cannot open overlay - invalid index:",
-              e,
-              "out of",
-              t.length,
-            );
-          let o = g(e);
-          if (!o || (!o.title && !o.image)) {
-            const n = t[e];
-            if (n) {
-              const t = n.getAttribute("data-tech-image") || "",
-                i = n.getAttribute("data-tech-title") || "",
-                r = n.getAttribute("data-tech-description") || "";
-              (i || t) &&
-                (o = {
-                  title: i,
-                  image: t,
-                  number: `(${String(e + 1).padStart(2, "0")})`,
-                  description: r,
-                });
-            }
-          }
-          o && (o.title || o.image)
-            ? (h(e), n.classList.add("active"))
-            : console.error("Cannot open overlay - no data found for index:", e);
-        })(-1 !== l ? l : r);
-      };
-      (e._techOverlayClickHandler &&
-        e.removeEventListener("click", e._techOverlayClickHandler),
-        e.addEventListener("click", i),
-        (e._techOverlayClickHandler = i));
-    });
-    const v = () => f();
-    (i.addEventListener("click", v), (i._closeHandler = v));
-    const w = (e, t) => {
-        (e.preventDefault(), e.stopPropagation(), t());
-      },
-      S = (e) => w(e, y),
-      b = (e) => w(e, p);
-    (c.addEventListener("click", S),
-      d.addEventListener("click", b),
-      (c._prevHandler = S),
-      (d._nextHandler = b));
-    const E = c.querySelector("img"),
-      L = d.querySelector("img");
-    (E &&
-      ((E.style.pointerEvents = "auto"),
-      E.addEventListener("click", (e) => w(e, y))),
-      L &&
-        ((L.style.pointerEvents = "auto"),
-        L.addEventListener("click", (e) => w(e, p))));
-    const T = (e) => {
-      "Escape" === e.key && n.classList.contains("active") && f();
-    };
-    (document.addEventListener("keydown", T), (n._escapeHandler = T));
-    const _ = (e) => {
-      e.target === n && f();
-    };
-    let A;
-    (n.addEventListener("click", _), (n._backgroundClickHandler = _));
-    let x = !1;
-    const k = () => {
-      isTouchDevice() ||
-        x ||
-        ((x = !0),
-        clearTimeout(A),
-        (A = setTimeout(() => {
-          (!(function () {
-            if (isTouchDevice()) return;
-            if ("undefined" == typeof ScrollTrigger) return;
-            if (n.classList.contains("active")) return;
-            const e =
-              window.scrollY ||
-              window.pageYOffset ||
-              document.documentElement.scrollTop;
-            (ScrollTrigger.refresh(),
-              requestAnimationFrame(() => {
-                (window.scrollTo(0, e),
-                  void 0 !== smoothScrollInstance &&
-                    smoothScrollInstance &&
-                    smoothScrollInstance.scrollTo(e, { immediate: !0 }));
-              }));
-          })(),
-            (x = !1));
-        }, 150)));
-    };
-    (window.addEventListener("resize", k), (n._resizeHandler = k));
+      n = qs("#tech-overlay, .tech-overlay", t),
+      o = qs("#tech-features-source, .tech-features-source", t),
+      i = qsa(
+        ".techonology-machine-image-container .hot-dot[data-feature-index]",
+        t,
+      ),
+      r = qsa(".hot-dot[data-tech-image]", t);
+    if (!n || !r.length) return;
+    if (n && o && i.length > 0) return;
+    if (n._initialized) return;
+    initSingleFeaturesOverlay(t, n, null, r);
   }
   let catalogActiveAnimations = [];
   function getCatalogAnimationConfig() {
