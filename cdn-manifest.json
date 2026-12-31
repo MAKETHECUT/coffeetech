@@ -2,11 +2,12 @@
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
   "commitPin": "d7b1e20",
-  "webflowManualOnly": ["head-init.js", "style.css"],
-  "webflowNote": "Use commit pin @d7b1e20 in both URLs (not @main). Same ?v=2026123148 on both.",
+  "webflowManualOnly": [
+    "head-init.js",
+    "style.css"
+  ],
+  "webflowNote": "Use commit pin after push in both URLs. Same ?v=undefined on assets.",
   "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20",
-  "styleVersion": "2026123148",
-  "assetVersion": "2026123148",
   "files": {
     "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20/style.css?v=2026123148",
     "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@d7b1e20/head-init.js?v=2026123148"

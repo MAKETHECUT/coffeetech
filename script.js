@@ -1082,10 +1082,11 @@
       clipPathEnd: "inset(0% 0% 0% 0%)",
       containerZIndex: 100,
     },
+    PAGE_TRANSITION_BACKDROP = "#0D0E13",
     TRANSITION_CONFIG_MOBILE = {
-      duration: 0.6,
-      ease: TRANSITION_PAGE_EASE,
-      overlayDuration: 0.3,
+      duration: 0.55,
+      ease: "power2.inOut",
+      overlayDuration: 0,
       overlayEase: "power2.inOut",
       overlayOpacity: 0,
       overlayColor: "transparent",
@@ -1104,6 +1105,17 @@
       isMobilePageTransition()
         ? TRANSITION_CONFIG_MOBILE
         : TRANSITION_CONFIG_DESKTOP,
+    clearLoaderFirstPaintBackground = () => {
+      document.getElementById("cft-loader-first-paint")?.remove();
+      document.documentElement.classList.remove("cft-loader-pending");
+      document.documentElement.style.backgroundColor = PAGE_TRANSITION_BACKDROP;
+      document.body.style.backgroundColor = PAGE_TRANSITION_BACKDROP;
+    },
+    pinPageTransitionBackdrop = () => {
+      clearLoaderFirstPaintBackground();
+      document.documentElement.style.backgroundColor = PAGE_TRANSITION_BACKDROP;
+      document.body.style.backgroundColor = PAGE_TRANSITION_BACKDROP;
+    },
     USERACCESS_ASSET_BASE =
       "file:" === location.protocol ||
       /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) ||
@@ -1527,7 +1539,10 @@
     transitionContainer.id = newBodyId;
     // On mobile, no clip-path needed for simple fade transition
     const clipPathStyle = isMobile ? "" : `clip-path:${cfg.clipPathStart};`;
-    transitionContainer.style.cssText = `position:fixed;top:0;left:0;width:100%;height:100%;z-index:${cfg.containerZIndex};${clipPathStyle}`;
+    const backdropStyle = isMobile
+      ? `background:${PAGE_TRANSITION_BACKDROP};`
+      : "";
+    transitionContainer.style.cssText = `position:fixed;top:0;left:0;width:100%;height:100%;z-index:${cfg.containerZIndex};${backdropStyle}${clipPathStyle}`;
   
     const newContent = document.createElement("div");
     newContent.className = "page-wrapper";
@@ -1535,9 +1550,12 @@
     temp.innerHTML = newPageWrapper.innerHTML;
     newContent.innerHTML = temp.innerHTML;
     prepareTransitionHomeModel(newContent);
-    // On mobile, start fully transparent for fade in
-    // On desktop, opacity is handled in animateTransition
-    gsap.set(newContent, { opacity: 0 });
+    if (isMobile) {
+      gsap.set(transitionContainer, { opacity: 0 });
+      gsap.set(newContent, { opacity: 1 });
+    } else {
+      gsap.set(newContent, { opacity: 0 });
+    }
     transitionContainer.appendChild(newContent);
     document.body.appendChild(transitionContainer);
   
@@ -1633,6 +1651,104 @@
     const n = Number(vw);
     if (!Number.isFinite(n) || n === 0) return 0;
     return `${n}vw`;
+  }
+
+  function waitForOpacityTransition(el, timeoutMs = 1400) {
+    return new Promise((resolve) => {
+      if (!el) {
+        resolve();
+        return;
+      }
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        el.removeEventListener("transitionend", onEnd);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onEnd = (event) => {
+        if (
+          event.target === el &&
+          (!event.propertyName || event.propertyName === "opacity")
+        ) {
+          finish();
+        }
+      };
+      el.addEventListener("transitionend", onEnd);
+      const timer = setTimeout(finish, timeoutMs);
+    });
+  }
+
+  function nextPaintFrame() {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+  }
+
+  function gsapTweenPromise(target, vars) {
+    return new Promise((resolve) => {
+      gsap.to(target, { ...vars, onComplete: resolve });
+    });
+  }
+
+  function kickSpaNewPageMotionDuringTransition(newContent) {
+    if (!newContent || newContent._transitionMotionStarted) return;
+    newContent._transitionMotionStarted = true;
+    document.documentElement.classList.remove(
+      "pre-split-hide",
+      "cft-loader-exiting",
+      "loading",
+    );
+    requestAnimationFrame(() => {
+      initPageComponents(newContent, true, true);
+      animateHeadings(newContent);
+      initGsapExtraAnimations(newContent);
+      window.__cftSpaPageReadyLight = true;
+      window.__initAfterPageReadyDone = false;
+      window.dispatchEvent(new CustomEvent("pageReady"));
+      window.__cftSpaPageReadyLight = false;
+    });
+  }
+
+  async function animateMobilePageFadeScrim(
+    currentPageWrapper,
+    transitionContainer,
+    newContent,
+    cfg,
+    onRevealNewPage,
+  ) {
+    preparePageWrapperForTransition(currentPageWrapper);
+    gsap.set(transitionContainer, { opacity: 0 });
+    gsap.set(newContent, { opacity: 1 });
+    gsap.set(currentPageWrapper, { opacity: 1 });
+
+    const duration = cfg.duration;
+    const ease = cfg.ease || "power2.inOut";
+    const overlapLead = Math.min(0.08, duration * 0.12);
+
+    if (typeof onRevealNewPage === "function") {
+      onRevealNewPage();
+    }
+
+    await nextPaintFrame();
+
+    await new Promise((resolve) => {
+      gsap.timeline({
+        onComplete: resolve,
+        defaults: { ease },
+      })
+        .to(
+          transitionContainer,
+          { opacity: 1, duration, overwrite: "auto" },
+          overlapLead,
+        )
+        .to(
+          currentPageWrapper,
+          { opacity: 0, duration, overwrite: "auto" },
+          0,
+        );
+    });
   }
 
   function preparePageWrapperForTransition(pageWrapper) {
@@ -1732,6 +1848,7 @@
 
   /** Immediate feedback while fetch + DOM prep run (kills dead half-second). */
   function startPageTransitionLeadIn() {
+    if (isMobilePageTransition()) return;
     if (window.__cftTransitionLeadOverlay) return;
     clearPageTransitionLeadIn();
     const cfg = getTransitionConfig();
@@ -1815,6 +1932,7 @@
     transitionContainer,
     newContent,
     transformOrigin,
+    onRevealNewPage,
   ) {
     const cfg = getTransitionConfig();
     const isMobile = isMobilePageTransition();
@@ -1822,26 +1940,13 @@
     const dimEl = getTransitionDimElement(overlay);
 
     if (isMobile) {
-      preparePageWrapperForTransition(currentPageWrapper);
-      gsap.set(newContent, { opacity: 0 });
-      gsap.set(currentPageWrapper, { opacity: 1 });
-
-      return Promise.all(
-        [
-          gsap.to(currentPageWrapper, {
-            opacity: 0,
-            duration: cfg.duration,
-            ease: cfg.ease,
-            force3D: true,
-          }),
-          gsap.to(newContent, {
-            opacity: 1,
-            duration: cfg.duration,
-            ease: cfg.ease,
-            force3D: true,
-          }),
-          dimEl ? tweenPageTransitionOverlay(dimEl, 0, cfg) : null,
-        ].filter(Boolean),
+      if (dimEl) tweenPageTransitionOverlay(dimEl, 0, cfg);
+      return animateMobilePageFadeScrim(
+        currentPageWrapper,
+        transitionContainer,
+        newContent,
+        cfg,
+        onRevealNewPage,
       );
     } else {
       // Desktop: Complex transition with transforms and clip-path
@@ -2537,6 +2642,9 @@
       return;
     }
     isTransitioning = true;
+    if (isMobilePageTransition()) {
+      pinPageTransitionBackdrop();
+    }
   
     // Store reference to current page wrapper for cleanup AFTER transition
     const currentPageWrapper = qs(
@@ -2595,10 +2703,15 @@
         storedLangForTransition !== "en" &&
         window.weglotPreTranslateElement
       ) {
-        await window.weglotPreTranslateElement(
+        const translatePromise = window.weglotPreTranslateElement(
           newPageWrapper,
           storedLangForTransition,
         );
+        if (isMobilePageTransition()) {
+          translatePromise.catch(() => {});
+        } else {
+          await translatePromise;
+        }
       }
   
       // Preload critical hero images (viewport visible area) - don't block on all images
@@ -2620,7 +2733,6 @@
           doc.body.id,
           cfg,
         );
-  
       // Set eager loading ONLY for hero images in viewport
       // Other images should remain lazy for better performance
       qsa(
@@ -2645,19 +2757,29 @@
       }
 
       cleanupProjectBadgeForPage(currentPageWrapper);
-      const animationPromise = runAfterLayoutReady(() =>
+      const mobileTransition = isMobilePageTransition();
+      const onRevealNewPage = mobileTransition
+        ? () => kickSpaNewPageMotionDuringTransition(newContent)
+        : null;
+      const runTransitionAnimation = () =>
         animateTransition(
           overlay,
           currentPageWrapper,
           transitionContainer,
           newContent,
           transformOrigin,
-        ),
-      );
-      requestAnimationFrame(() => {
-        initPageComponents(newContent, true, true);
-        animateHeadings(newContent);
-      });
+          onRevealNewPage,
+        );
+      const animationPromise = mobileTransition
+        ? Promise.resolve().then(runTransitionAnimation)
+        : runAfterLayoutReady(runTransitionAnimation);
+
+      if (!mobileTransition) {
+        requestAnimationFrame(() => {
+          initPageComponents(newContent, true, true);
+          animateHeadings(newContent);
+        });
+      }
 
       await animationPromise;
       clearPageTransitionLeadIn();
@@ -2916,14 +3038,14 @@
       setTimeout(() => initStickyBarCTA(newContent), 800);
       setTimeout(() => ensurePostTransitionInits(newContent), 1000);
   
-      // After transition the inline scripts from the new page never ran (we only inject .page-wrapper).
-      // So "loading" was never removed and pageReady was never fired. Reset so initAfterPageReady
-      // runs again for the new page (SplitText, model wrap + entrance when returning to home).
+      // Mobile: motion + pageReady already started during the fade scrim.
       document.documentElement.classList.remove("loading");
-      window.__cftSpaPageReadyLight = true;
-      window.__initAfterPageReadyDone = false;
-      window.dispatchEvent(new CustomEvent("pageReady"));
-      window.__cftSpaPageReadyLight = false;
+      if (!newContent._transitionMotionStarted) {
+        window.__cftSpaPageReadyLight = true;
+        window.__initAfterPageReadyDone = false;
+        window.dispatchEvent(new CustomEvent("pageReady"));
+        window.__cftSpaPageReadyLight = false;
+      }
       "function" == typeof window.syncLanguageSelectors && window.syncLanguageSelectors();
       "function" == typeof window.syncLanguageAfterSpa && window.syncLanguageAfterSpa();
   
@@ -3031,6 +3153,10 @@
     );
     preparePageWrapperForTransition(pageWrapperForTransition);
 
+    if (isMobilePageTransition()) {
+      pinPageTransitionBackdrop();
+    }
+
     lockBodyScrollForTransition(scrollY);
     lastUrl = url;
     setTimeout(() => (lastUrl = ""), 10);
@@ -3043,6 +3169,9 @@
       "h1, h2, h3, h4, h5, h6, p, a:not(.filter-link), .text-link, .reveal-link",
     ANIMATION_CONFIG = {
       splitText: { type: "lines", charsClass: "char", linesClass: "line" },
+      heroIn: {
+        delay: 0.5,
+      },
       in: {
         stagger: 0.1,
         duration: 1.6,
@@ -3323,17 +3452,34 @@
         });
         return;
       }
-      const isHeroParagraph = !!t.closest(".hero-paragaph"),
-        c = isHeroParagraph && a
-          ? "top bottom"
-          : n && a
+      const isHeroCopy = !!t.closest(
+          ".hero-content, .hero-paragaph, .about-hero, .contact-hero, section.hero",
+        ),
+        heroRevealDelay = isHeroCopy ? i.heroIn.delay : i.in.delay,
+        heroInView = isHeroCopy && a,
+        c =
+          heroInView
             ? "top bottom"
-            : i.scrollTrigger.start,
-        d = gsap.to(t, {
-          opacity: 1,
-          duration: i.opacity.duration,
-          scrollTrigger: { ...r, trigger: t, start: c, invalidateOnRefresh: !0 },
-        }),
+            : n && a
+              ? "top bottom"
+              : i.scrollTrigger.start,
+        d = heroInView
+          ? gsap.to(t, {
+              opacity: 1,
+              duration: i.opacity.duration,
+              delay: heroRevealDelay,
+            })
+          : gsap.to(t, {
+              opacity: 1,
+              duration: i.opacity.duration,
+              delay: heroRevealDelay,
+              scrollTrigger: {
+                ...r,
+                trigger: t,
+                start: c,
+                invalidateOnRefresh: !0,
+              },
+            }),
         u = isMobileLayoutBreakpoint(),
         m = "H1" === t.tagName,
         g = m ? 0.18 : u ? 0.06 : i.in.stagger,
@@ -3343,14 +3489,17 @@
           direction: "in",
           stagger: g,
           duration: h,
+          delay: heroRevealDelay,
           ease: i.in.ease,
-          scrollTrigger: {
-            ...r,
-            trigger: t,
-            start: c,
-            end: i.scrollTrigger.end,
-            invalidateOnRefresh: !0,
-          },
+          scrollTrigger: heroInView
+            ? null
+            : {
+                ...r,
+                trigger: t,
+                start: c,
+                end: i.scrollTrigger.end,
+                invalidateOnRefresh: !0,
+              },
         });
       if (n && f && f.scrollTrigger) {
         const e = f.scrollTrigger,
@@ -6417,6 +6566,54 @@
         o.length && initSingleFeaturesOverlay(t, e, null, null, o);
       }));
   }
+  function mountFeaturesOverlayOnBody(overlayEl) {
+    overlayEl &&
+      overlayEl.parentElement !== document.body &&
+      document.body.appendChild(overlayEl);
+  }
+  function clearOverlayMotionInlineStyles(content) {
+    if (!content) return;
+    content.style.clipPath = "";
+    content.style.transform = "";
+    content.style.transition = "";
+  }
+  function primeOverlayClipClose(content, startClip) {
+    if (!content || !startClip || startClip === "none") return;
+    content.style.transition = "none";
+    content.style.clipPath = startClip;
+    void content.offsetHeight;
+    content.style.transition = "";
+    content.style.clipPath = "";
+  }
+  function activateFeaturesOverlay(overlayEl) {
+    if (!overlayEl) return;
+    mountFeaturesOverlayOnBody(overlayEl);
+    const content = overlayEl.querySelector(
+      ".features-overlay-content, .tech-overlay-content",
+    );
+    clearOverlayMotionInlineStyles(content);
+    if (overlayEl.classList.contains("active")) {
+      overlayEl.classList.remove("active");
+      void overlayEl.offsetHeight;
+    }
+    void overlayEl.offsetHeight;
+    requestAnimationFrame(() => {
+      overlayEl.classList.add("active");
+    });
+  }
+  function deactivateFeaturesOverlay(overlayEl) {
+    if (!overlayEl || !overlayEl.classList.contains("active")) return;
+    const content = overlayEl.querySelector(
+      ".features-overlay-content, .tech-overlay-content",
+    );
+    if (!content) {
+      overlayEl.classList.remove("active");
+      return;
+    }
+    const startClip = getComputedStyle(content).clipPath;
+    overlayEl.classList.remove("active");
+    primeOverlayClipClose(content, startClip);
+  }
   function initSingleFeaturesOverlay(e, t, n, o = null, i = null) {
     if (!t) return;
     const r =
@@ -6492,14 +6689,12 @@
         ),
         (t._simpleOpenHandlers = null));
       const e = () => {
-          (t.parentElement !== document.body && document.body.appendChild(t),
-            t.classList.remove("active"),
-            t.offsetHeight,
-            t.classList.add("active"),
+          (activateFeaturesOverlay(t),
             (document.body.style.overflow = "hidden"));
         },
         n = () => {
-          (t.classList.remove("active"), (document.body.style.overflow = ""));
+          (deactivateFeaturesOverlay(t),
+            (document.body.style.overflow = ""));
         };
       (i.forEach((n) => {
         const o = (t) => {
@@ -6768,7 +6963,7 @@
       }
       o
         ? o.title || o.image
-          ? (y(e), t.classList.add("active"))
+          ? (y(e), activateFeaturesOverlay(t))
           : console.error("Cannot open overlay - data is empty for index:", e, o)
         : console.error("Cannot open overlay - no data found for index:", e, {
             overlay: t.id || t.className,
@@ -6778,7 +6973,7 @@
           });
     }
     function w() {
-      t.classList.remove("active");
+      deactivateFeaturesOverlay(t);
     }
     function S() {
       const e = f();
@@ -7082,10 +7277,10 @@
         (c.textContent = t.description));
     }
     function f(e) {
-      (h(e), n.classList.add("active"));
+      (h(e), activateFeaturesOverlay(n));
     }
     function p() {
-      n.classList.remove("active");
+      deactivateFeaturesOverlay(n);
     }
     function y() {
       const e = g();
