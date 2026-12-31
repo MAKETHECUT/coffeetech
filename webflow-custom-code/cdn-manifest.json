@@ -1,15 +1,15 @@
 {
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
-  "commitPin": "2d5a9fe",
-  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main",
-  "styleVersion": "2026122516",
-  "assetVersion": "2026122516",
+  "commitPin": "26886e7",
+  "webflowManualOnly": ["head-init.js", "style.css"],
+  "webflowNote": "Use commit pin @26886e7 in CDN URLs (not @main). Same ?v=2026123155 on style + JS assets.",
+  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@26886e7",
+  "styleVersion": "2026123155",
+  "assetVersion": "2026123155",
   "files": {
-    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@2d5a9fe/style.css?v=2026122516",
-    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026122516",
-    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026122516",
-    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-infinite-gallery.js?v=2026122516",
-    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/script.js?v=2026122516"
+    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@26886e7/style.css?v=2026123155",
+    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@26886e7/script.js?v=2026123155",
+    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@26886e7/head-init.js?v=2026123155"
   }
 }
