@@ -452,6 +452,13 @@
   display: block;
 }
 
+/* Webflow sets height:0 on richtext video figures; inner div carries 16:9 — figure must grow */
+.blog-post-page .blog-content .w-richtext figure.blog-native-video,
+.blog-post-page .blog-content .w-richtext .blog-native-video {
+  height: auto !important;
+  padding-bottom: 0 !important;
+}
+
 .blog-post-page .blog-content .w-richtext .blog-native-video > div {
   position: relative;
   width: 100% !important;
