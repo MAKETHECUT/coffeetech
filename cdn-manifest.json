@@ -1,19 +1,20 @@
 {
   "repo": "https://github.com/MAKETHECUT/coffeetech",
   "branch": "main",
+  "commitPin": "f9dbbf6",
   "webflowManualOnly": ["head-init.js", "style.css"],
-  "webflowNote": "Update only those two URLs in Webflow. head-init injects footer-bootstrap from GitHub; footer-bootstrap loads gsap, blog-*, and script.js with the same ?v= as head-init.",
-  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main",
-  "styleVersion": "2026123138",
-  "assetVersion": "2026123138",
+  "webflowNote": "Use commit pin @f9dbbf6 in both URLs (not @main) — jsDelivr can serve stale footer-bootstrap on @main. Same ?v= on both.",
+  "cdnBase": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6",
+  "styleVersion": "2026123148",
+  "assetVersion": "2026123148",
   "files": {
-    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/style.css?v=2026123138",
-    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/head-init.js?v=2026123138",
-    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/footer-bootstrap.js?v=2026123138",
-    "blog-case-meta.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-case-meta.js?v=2026123138",
-    "blog-gallery-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-gallery-from-cms.js?v=2026123138",
-    "blog-video-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-video-from-cms.js?v=2026123138",
-    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/blog-infinite-gallery.js?v=2026123138",
-    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/script.js?v=2026123138"
+    "style.css": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/style.css?v=2026123148",
+    "head-init.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/head-init.js?v=2026123148",
+    "footer-bootstrap.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/footer-bootstrap.js?v=2026123148",
+    "blog-case-meta.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-case-meta.js?v=2026123148",
+    "blog-gallery-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-gallery-from-cms.js?v=2026123148",
+    "blog-video-from-cms.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-video-from-cms.js?v=2026123148",
+    "blog-infinite-gallery.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/blog-infinite-gallery.js?v=2026123148",
+    "script.js": "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/script.js?v=2026123148"
   }
 }

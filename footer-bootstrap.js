@@ -2,7 +2,7 @@
   const PROD_BASE = (
     window.__cftCdnBase
       ? String(window.__cftCdnBase).replace(/\/?$/, "/")
-      : "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@main/"
+      : "https://cdn.jsdelivr.net/gh/MAKETHECUT/coffeetech@f9dbbf6/"
   );
   const isPreviewHost =
     typeof window.__cftIsLocalPreviewHost === "function"
@@ -28,7 +28,7 @@
     "blog-infinite-gallery.js",
   ];
   const MAIN = "script.js";
-  const ASSET_V = String(window.__cftAssetV || "2026123093");
+  const ASSET_V = String(window.__cftAssetV || "2026123148");
   const cache = new Map();
 
   function withAssetVersion(file) {
